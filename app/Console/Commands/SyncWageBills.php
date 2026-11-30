@@ -153,7 +153,7 @@ class SyncWageBills extends Command
                             $consultant['net_salary'] ?? 0
                         );
 
-                        $wageBill->allowance = $this->amount(
+                        $wageBill->allowances = $this->amount(
                             $consultant['allowances'] ?? 0
                         );
 
@@ -175,9 +175,11 @@ class SyncWageBills extends Command
                             $wageBill->nhima = $wageBill->system_nhima;
                         }
 
-                      if (empty($overrides['allowances'])) {
-                            $wageBill->allowances = $wageBill->allowances;
-                        }
+                        if (empty($overrides['allowances'])) {
+                           $wageBill->allowances = $this->amount(
+                           $consultant['allowances'] ?? 0
+                          );
+                         }
 
                         // Predicted salary is always system-controlled.
                         // Allowances are not taxed.
