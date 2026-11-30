@@ -111,7 +111,7 @@ class SyncWageBills extends Command
                             $wageBill->user_id = $userId;
                             $wageBill->cycle_start = $cycleStart->format('Y-m-d');
 
-                            $wageBill->allowances = 0;
+                           // $wageBill->allowances = 0;
                            // $wageBill->advance_deductions = 0;
                             $wageBill->manual_overrides = [];
                             $wageBill->status = 'draft';
@@ -151,6 +151,10 @@ class SyncWageBills extends Command
 
                         $wageBill->system_net_pay = $this->amount(
                             $consultant['net_salary'] ?? 0
+                        );
+
+                        $wageBill->allowance = $this->amount(
+                            $consultant['allowances'] ?? 0
                         );
 
                         // Update effective payroll values only when
