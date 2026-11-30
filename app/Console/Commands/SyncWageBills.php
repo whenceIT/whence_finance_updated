@@ -171,6 +171,10 @@ class SyncWageBills extends Command
                             $wageBill->nhima = $wageBill->system_nhima;
                         }
 
+                      if (empty($overrides['allowances'])) {
+                            $wageBill->allowances = $wageBill->allowances;
+                        }
+
                         // Predicted salary is always system-controlled.
                         // Allowances are not taxed.
                         if (empty($overrides['net_pay'])) {
