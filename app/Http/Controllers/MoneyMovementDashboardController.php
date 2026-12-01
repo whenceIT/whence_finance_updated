@@ -332,7 +332,7 @@ class MoneyMovementDashboardController extends Controller
         $depositTransactions = DB::table('deposits')
             ->leftJoin('offices', 'deposits.office', '=', 'offices.id')
             ->leftJoin('deposit_types', 'deposits.deposit_type', '=', 'deposit_types.id')
-            ->leftJoin('bank_deposit_log', 'deposits.id', '=', 'bank_deposit_log.deposit_id')
+            ->leftJoin('bank_deposit_los', 'deposits.id', '=', 'bank_deposit_log.deposit_id')
             ->leftJoin('users', 'bank_deposit_log.user_id', '=', 'users.id')
             ->whereBetween('deposits.date', [$startDate, $endDate])
             ->when($selectedOffice, function ($query) use ($selectedOffice) {
@@ -424,6 +424,25 @@ class MoneyMovementDashboardController extends Controller
             ->values();
 
         // -------------------------------------------------
+        // Wage bill by branch / office
+        // -------------------------------------------------
+
+        // Uses the same approved payroll records and net_pay amounts
+        // already included in the dashboard's total wage bill.
+        $wageBillBreakdown = $transactions
+            ->where('movement_class', 'payroll')
+            ->groupBy('office')
+            ->map(function ($items, $office) {
+                return [
+                    'office' => $office,
+                    'employee_count' => $items->count(),
+                    'amount' => $items->sum('amount'),
+                ];
+            })
+            ->sortByDesc('amount')
+            ->values();
+
+        // -------------------------------------------------
         // Spending by transaction type
         // -------------------------------------------------
 
@@ -509,6 +528,7 @@ class MoneyMovementDashboardController extends Controller
             'withoutEvidence',
             'categoryBreakdown',
             'officeBreakdown',
+            'wageBillBreakdown',
             'typeBreakdown',
             'missingReferences',
             'missingEvidence',

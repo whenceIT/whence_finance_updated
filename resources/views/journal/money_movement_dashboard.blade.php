@@ -305,6 +305,18 @@
 
             <div class="col-lg-3 col-md-6 col-sm-6">
                 <div class="panel-card metric">
+                    <div class="metric-label">Total wage bill</div>
+                    <div class="metric-value text-info">
+                        K{{ number_format($totalPayroll, 2) }}
+                    </div>
+                    <div class="metric-description">
+                        Approved employee net pay for the selected period
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-3 col-md-6 col-sm-6">
+                <div class="panel-card metric">
                     <div class="metric-label">Total transactions</div>
                     <div class="metric-value">
                         {{ number_format($transactions->count()) }}
@@ -431,8 +443,8 @@
             </button>
 
             <p class="section-description">
-                Compare how much each office has recorded in expenses,
-                fund outflows and payroll.
+                Compare expenses, fund outflows and payroll together.
+                A separate wage bill breakdown is provided below.
             </p>
 
             <div id="officeBreakdownTable" class="collapse">
@@ -465,6 +477,74 @@
                     </tbody>
                 </table>
             </div>
+            </div>
+        </div>
+
+        {{-- WAGE BILL BY BRANCH --}}
+
+        <div class="panel-card">
+            <button type="button"
+                    class="collapse-toggle"
+                    data-toggle="collapse"
+                    data-target="#wageBillBranchTable"
+                    aria-expanded="false"
+                    aria-controls="wageBillBranchTable">
+                <div>
+                    <h4 class="section-heading">
+                        Wage bill by branch
+                        <span class="collapse-summary">
+                            K{{ number_format($totalPayroll, 2) }} total ·
+                            {{ number_format($wageBillBreakdown->sum('employee_count')) }} employee records ·
+                            Show / hide details
+                        </span>
+                    </h4>
+                    <p class="section-description" style="margin-bottom:0;">
+                        Breakdown of approved employee net pay by branch or office
+                        for the selected reporting period.
+                    </p>
+                </div>
+                <i class="fa fa-chevron-down"></i>
+            </button>
+
+            <div id="wageBillBranchTable" class="collapse">
+                <div class="table-responsive" style="margin-top:15px;">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>Branch / Office</th>
+                                <th>Number of employees</th>
+                                <th class="text-right">Total wage bill</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($wageBillBreakdown as $branch)
+                                <tr>
+                                    <td><strong>{{ $branch['office'] }}</strong></td>
+                                    <td>{{ number_format($branch['employee_count']) }}</td>
+                                    <td class="text-right amount">
+                                        K{{ number_format($branch['amount'], 2) }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">
+                                        No approved wage bill records found for the selected period.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                        @if($wageBillBreakdown->count() > 0)
+                            <tfoot>
+                                <tr>
+                                    <th colspan="2" class="text-right">Total wage bill</th>
+                                    <th class="text-right amount">
+                                        K{{ number_format($totalPayroll, 2) }}
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        @endif
+                    </table>
+                </div>
             </div>
         </div>
 
