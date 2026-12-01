@@ -332,7 +332,7 @@ class MoneyMovementDashboardController extends Controller
         $depositTransactions = DB::table('deposits')
             ->leftJoin('offices', 'deposits.office', '=', 'offices.id')
             ->leftJoin('deposit_types', 'deposits.deposit_type', '=', 'deposit_types.id')
-            ->leftJoin('bank_deposit_los', 'deposits.id', '=', 'bank_deposit_log.deposit_id')
+            ->leftJoin('bank_deposit_log', 'deposits.id', '=', 'bank_deposit_log.deposit_id')
             ->leftJoin('users', 'bank_deposit_log.user_id', '=', 'users.id')
             ->whereBetween('deposits.date', [$startDate, $endDate])
             ->when($selectedOffice, function ($query) use ($selectedOffice) {
