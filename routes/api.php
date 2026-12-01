@@ -145,6 +145,18 @@ Route::prefix('mvl')->group(function () {
 
 Route::post('/schedule/autolock', [\App\Http\Controllers\API\ScheduleController::class, 'runAutolock']);
 
+// POA Notifications - Pending Loan Transfers
+Route::get('/poa-notifications', function () {
+    $count = \App\Models\LoanTransferRequest::count();
+    return response()->json([
+        'success' => true,
+        'data' => [
+            'count' => $count,
+            'url' => url('/loan/pending_loan_transfers')
+        ]
+    ]);
+});
+
 // Fund movements for blocked offices
 Route::prefix('fund-movements')->group(function () {
     Route::get('/blocked',              [\App\Http\Controllers\API\FundMovementsController::class, 'index']);

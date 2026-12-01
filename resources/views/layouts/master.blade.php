@@ -1,5 +1,13 @@
 <!DOCTYPE html>
 <html>
+<?php
+$userInfo = \App\Helpers\GeneralHelper::get_user_info();
+$user = $userInfo->user;
+$role = $userInfo->role;
+$office = $userInfo->office;
+$pendingCollateralApprovals = app(\App\Services\CollateralApprovalService::class)->getPendingForCurrentUser();
+$isPoa = in_array($user->id, config('role.poa', []));
+?>
 
 <head>
     <meta charset="utf-8">
@@ -17,6 +25,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         window.APP_URL = '{{ config('app.url') }}';
+        window.IS_POA = {{ $isPoa ? 'true' : 'false' }};
     </script>
     <script>
         function toggleNotificationDropdown(event) {
@@ -443,13 +452,9 @@
                         $response.html('<span style="color: #dc3545;">Error: ' + (xhr.responseJSON?.message || 'Failed to send SMS') + '</span>');
                     }
                 });
-            });
         });
     </script>
-    <link rel="stylesheet" href="dist/css/adminlte.min.css">
-    </link>
-
-
+    <link rel="stylesheet" href="dist/css/adminlte.min.css"></link>
     <style>
         .ledger-toggle {
             margin: 20px 0 30px;
@@ -776,15 +781,8 @@
     {{--Start Page header level scripts--}}
     @yield('page-header-scripts')
     {{--End Page level scripts--}}
-   </script>
- </head>
-<?php
-$userInfo = \App\Helpers\GeneralHelper::get_user_info();
-$user = $userInfo->user;
-$role = $userInfo->role;
-$office = $userInfo->office;
-$pendingCollateralApprovals = app(\App\Services\CollateralApprovalService::class)->getPendingForCurrentUser();
-?>
+</script>
+  </head>
 <div class="modal fade" id="announcementModal" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
@@ -883,6 +881,8 @@ $pendingCollateralApprovals = app(\App\Services\CollateralApprovalService::class
 
 
 
+
+@include('components.poa-notification')
 
 <body class="hold-transition sidebar-mini" style="background-color:#000041; color: #000000;">
     <div class="wrapper">
@@ -2455,6 +2455,50 @@ $pendingCollateralApprovals = app(\App\Services\CollateralApprovalService::class
             setTimeout(function(){bar.style.width='0';},600);
         });
     })();
+    </script>
+
+    <!-- POA Notification - Fetch pending loan transfers count on page load -->
+    <script>
+        function fetchPoaNotifications() {
+            fetch('/api/poa-notifications')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.data.count > 0) {
+                        showPoaNotification(data.data.count, data.data.url);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching POA notifications:', error);
+                });
+        }
+
+        function showPoaNotification(count, url) {
+            const countEl = document.getElementById('poaNotificationCount');
+            const linkEl = document.getElementById('poaNotificationLink');
+            const overlayEl = document.getElementById('poaNotificationOverlay');
+            const slideupEl = document.getElementById('poaNotificationSlideup');
+
+            if (countEl) countEl.textContent = count;
+            if (linkEl) linkEl.href = url;
+
+            // Show the notification
+            overlayEl.classList.add('active');
+            slideupEl.classList.add('active');
+        }
+
+        function closePoaNotification() {
+            const overlayEl = document.getElementById('poaNotificationOverlay');
+            const slideupEl = document.getElementById('poaNotificationSlideup');
+
+            overlayEl.classList.remove('active');
+            slideupEl.classList.remove('active');
+        }
+
+        // Fetch POA notifications on page load (only for POA users)
+        console.log('IS_POA:', window.IS_POA);
+        if (window.IS_POA) {
+            fetchPoaNotifications();
+        }
     </script>
 </body>
 

@@ -585,6 +585,12 @@ public function updateSetup(Request $request)
     $start_date = $request->start_date ?? $cycleStart->format('Y-m-d');
     $end_date = $request->end_date ?? $cycleEnd->format('Y-m-d');
 
+    // Initialize variables to avoid undefined variable errors
+    $provinces = [];
+    $branches = [];
+    $targetEarlyWarnings = [];
+    $triggeringPatternConsultants = [];
+
     try {
 
         // ✅ FETCH PROVINCES
