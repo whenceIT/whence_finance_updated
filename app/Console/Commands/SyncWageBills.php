@@ -111,7 +111,7 @@ class SyncWageBills extends Command
                             $wageBill->user_id = $userId;
                             $wageBill->cycle_start = $cycleStart->format('Y-m-d');
 
-                            $wageBill->allowances = 0;
+                           // $wageBill->allowances = 0;
                            // $wageBill->advance_deductions = 0;
                             $wageBill->manual_overrides = [];
                             $wageBill->status = 'draft';
@@ -153,6 +153,10 @@ class SyncWageBills extends Command
                             $consultant['net_salary'] ?? 0
                         );
 
+                        $wageBill->allowance = $this->amount(
+                            $consultant['allowances'] ?? 0
+                        );
+
                         // Update effective payroll values only when
                         // they have not been manually overridden.
                         if (empty($overrides['gross_pay'])) {
@@ -169,6 +173,10 @@ class SyncWageBills extends Command
 
                         if (empty($overrides['nhima'])) {
                             $wageBill->nhima = $wageBill->system_nhima;
+                        }
+
+                      if (empty($overrides['allowances'])) {
+                            $wageBill->allowances = $wageBill->allowances;
                         }
 
                         // Predicted salary is always system-controlled.
