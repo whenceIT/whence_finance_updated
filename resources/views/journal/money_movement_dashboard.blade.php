@@ -137,6 +137,38 @@
         border: none;
     }
 
+    .money-dashboard .collapse-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+    }
+
+    .money-dashboard .collapse-toggle:focus {
+        outline: none;
+    }
+
+    .money-dashboard .collapse-toggle .fa {
+        margin-left: 10px;
+        transition: transform .2s ease;
+    }
+
+    .money-dashboard .collapse-toggle[aria-expanded="true"] .fa {
+        transform: rotate(180deg);
+    }
+
+    .money-dashboard .collapse-summary {
+        color: #777;
+        font-size: 12px;
+        font-weight: 400;
+        margin-left: 8px;
+    }
+
     @media(max-width: 767px) {
         .money-dashboard .metric .metric-value {
             font-size: 22px;
@@ -335,8 +367,20 @@
 
             <div class="col-md-6">
                 <div class="panel-card">
-                    <h4 class="section-heading">Spending by category</h4>
+                    <button type="button"
+                            class="collapse-toggle"
+                            data-toggle="collapse"
+                            data-target="#spendingCategoryTable"
+                            aria-expanded="false"
+                            aria-controls="spendingCategoryTable">
+                        <h4 class="section-heading">
+                            Spending by category
+                            <span class="collapse-summary">Show / hide details</span>
+                        </h4>
+                        <i class="fa fa-chevron-down"></i>
+                    </button>
 
+                    <div id="spendingCategoryTable" class="collapse">
                     <div class="table-responsive">
                         <table class="table table-hover">
                             <thead>
@@ -366,19 +410,32 @@
                             </tbody>
                         </table>
                     </div>
+                    </div>
                 </div>
             </div>
 
         </div>
 
         <div class="panel-card">
-            <h4 class="section-heading">Money used by branch / office</h4>
+            <button type="button"
+                    class="collapse-toggle"
+                    data-toggle="collapse"
+                    data-target="#officeBreakdownTable"
+                    aria-expanded="false"
+                    aria-controls="officeBreakdownTable">
+                <h4 class="section-heading">
+                    Money used by branch / office
+                    <span class="collapse-summary">Show / hide details</span>
+                </h4>
+                <i class="fa fa-chevron-down"></i>
+            </button>
 
             <p class="section-description">
                 Compare how much each office has recorded in expenses,
                 fund outflows and payroll.
             </p>
 
+            <div id="officeBreakdownTable" class="collapse">
             <div class="table-responsive">
                 <table class="table table-bordered table-hover">
                     <thead>
@@ -407,6 +464,7 @@
                         @endforelse
                     </tbody>
                 </table>
+            </div>
             </div>
         </div>
 
@@ -556,18 +614,135 @@
             </div>
         </div>
 
+        {{-- DEPOSIT TRANSACTION REGISTER --}}
+
+        <div class="panel-card">
+            <button type="button"
+                    class="collapse-toggle"
+                    data-toggle="collapse"
+                    data-target="#depositTransactionTable"
+                    aria-expanded="false"
+                    aria-controls="depositTransactionTable">
+                <div>
+                    <h4 class="section-heading">
+                        5. Deposit transaction register
+                        <span class="collapse-summary">
+                            {{ number_format($depositCount) }} records ·
+                            K{{ number_format($totalDeposits, 2) }} · Show / hide details
+                        </span>
+                    </h4>
+                    <p class="section-description" style="margin-bottom:0;">
+                        See who recorded each deposit, which office it belongs to,
+                        the deposit type, payment method and reference.
+                    </p>
+                </div>
+                <i class="fa fa-chevron-down"></i>
+            </button>
+
+            <div id="depositTransactionTable" class="collapse">
+                <div class="table-responsive" style="margin-top:15px;">
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Branch / Office</th>
+                                <th>Deposit type</th>
+                                <th>Recorded by</th>
+                                <th>Payment method</th>
+                                <th>Reference number</th>
+                                <th>Status</th>
+                                <th class="text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($depositTransactions as $deposit)
+                                @php
+                                    $depositStatus = $deposit->status === null
+                                        ? 'Pending'
+                                        : ((int) $deposit->status === 1
+                                            ? 'Approved'
+                                            : 'Other (' . $deposit->status . ')');
+
+                                    $depositStatusClass = $depositStatus === 'Approved'
+                                        ? 'status-approved'
+                                        : ($depositStatus === 'Pending'
+                                            ? 'status-pending'
+                                            : 'status-other');
+
+                                    $depositRecorder = trim(
+                                        ($deposit->first_name ?? '') . ' ' .
+                                        ($deposit->last_name ?? '')
+                                    );
+                                @endphp
+                                <tr>
+                                    <td>{{ $deposit->date ?: 'Not recorded' }}</td>
+                                    <td>{{ $deposit->office_name ?: 'Unknown Office' }}</td>
+                                    <td>{{ $deposit->deposit_type_name ?: ('Deposit type #' . $deposit->deposit_type) }}</td>
+                                    <td>
+                                        {{ $depositRecorder ?: ($deposit->user_id ? 'User #' . $deposit->user_id : 'Not recorded') }}
+                                    </td>
+                                    <td>{{ $deposit->deposit_method ?: 'Not recorded' }}</td>
+                                    <td>{{ $deposit->reference_number ?: 'Not recorded' }}</td>
+                                    <td>
+                                        <span class="status-label {{ $depositStatusClass }}">
+                                            {{ $depositStatus }}
+                                        </span>
+                                    </td>
+                                    <td class="text-right amount">
+                                        K{{ number_format((float) $deposit->amount, 2) }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted">
+                                        No deposits found for the selected period.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                        @if($depositTransactions->count() > 0)
+                            <tfoot>
+                                <tr>
+                                    <th colspan="7" class="text-right">Total deposits recorded</th>
+                                    <th class="text-right amount">
+                                        K{{ number_format($totalDeposits, 2) }}
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        @endif
+                    </table>
+                </div>
+            </div>
+        </div>
+
         {{-- MASTER TRANSACTION REGISTER --}}
 
-        <h4 class="section-heading">5. Complete transaction register</h4>
+        <h4 class="section-heading">6. Complete transaction register</h4>
 
         <p class="section-description">
-            This is the central list of recorded money movements. It shows
+            This register focuses on outflows. Deposits are listed separately above. It shows
             the source of each record, amount, initiator, recipient,
             payment method, reference and evidence availability.
         </p>
 
         <div class="panel-card">
 
+            <button type="button"
+                    class="collapse-toggle"
+                    data-toggle="collapse"
+                    data-target="#completeTransactionTable"
+                    aria-expanded="false"
+                    aria-controls="completeTransactionTable">
+                <h4 class="section-heading">
+                    Outflow transaction details
+                    <span class="collapse-summary">
+                        {{ number_format($transactions->count()) }} records · Show / hide details
+                    </span>
+                </h4>
+                <i class="fa fa-chevron-down"></i>
+            </button>
+
+            <div id="completeTransactionTable" class="collapse">
             <div class="table-responsive">
                 <table class="table table-bordered table-hover">
                     <thead>
@@ -679,6 +854,7 @@
                     @endif
 
                 </table>
+            </div>
             </div>
 
         </div>

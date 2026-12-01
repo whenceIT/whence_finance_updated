@@ -322,6 +322,41 @@ class MoneyMovementDashboardController extends Controller
         $totalDeposits = (float) $depositsQuery->sum('amount');
         $depositCount = (clone $depositsQuery)->count();
 
+        /*
+         * Detailed deposit register.
+         *
+         * The deposits table itself does not store the submitting user,
+         * payment method or reference. Those details are stored against
+         * the related bank_deposit_logs record.
+         */
+        $depositTransactions = DB::table('deposits')
+            ->leftJoin('offices', 'deposits.office', '=', 'offices.id')
+            ->leftJoin('deposit_types', 'deposits.deposit_type', '=', 'deposit_types.id')
+            ->leftJoin('bank_deposit_log', 'deposits.id', '=', 'bank_deposit_log.deposit_id')
+            ->leftJoin('users', 'bank_deposit_log.user_id', '=', 'users.id')
+            ->whereBetween('deposits.date', [$startDate, $endDate])
+            ->when($selectedOffice, function ($query) use ($selectedOffice) {
+                $query->where('deposits.office', $selectedOffice);
+            })
+            ->select(
+                'deposits.id',
+                'deposits.date',
+                'deposits.office',
+                'deposits.deposit_type',
+                'deposits.amount',
+                'deposits.status',
+                'offices.name as office_name',
+                'deposit_types.name as deposit_type_name',
+                'bank_deposit_log.deposit_method',
+                'bank_deposit_log.reference_number',
+                'bank_deposit_log.user_id',
+                'users.first_name',
+                'users.last_name'
+            )
+            ->orderByDesc('deposits.date')
+            ->orderByDesc('deposits.id')
+            ->get();
+
         // -------------------------------------------------
         // Approval status
         // -------------------------------------------------
@@ -465,6 +500,7 @@ class MoneyMovementDashboardController extends Controller
             'totalRecordedOutflows',
             'totalDeposits',
             'depositCount',
+            'depositTransactions',
             'approvedCount',
             'pendingCount',
             'rejectedCount',
