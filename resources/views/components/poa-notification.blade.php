@@ -1,200 +1,197 @@
-<!-- POA Notification Bottom Slide-Up -->
-<div class="poa-notification-overlay" id="poaNotificationOverlay" onclick="closePoaNotification()"></div>
-<div class="poa-notification-slideup" id="poaNotificationSlideup">
-    <div class="poa-notification-content">
-        <div class="poa-notification-header">
-            <span class="poa-notification-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                </svg>
-            </span>
-            <h4 class="poa-notification-title">Pending Loan Transfers</h4>
-            <button class="poa-notification-close" onclick="closePoaNotification()" aria-label="Close">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-            </button>
-        </div>
-        <div class="poa-notification-body">
-            <div class="poa-notification-count" id="poaNotificationCount">0</div>
-            <p class="poa-notification-message">awaiting approval</p>
-        </div>
-        <a href="{{ url('loan/pending_loan_transfers') }}" class="poa-notification-btn" id="poaNotificationLink">
-            <span>View</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-        </a>
+<!-- POA Notification — compact bottom bar -->
+<div class="poa-nb-overlay" id="poaNotificationOverlay" onclick="closePoaNotification()"></div>
+
+<div class="poa-nb" id="poaNotificationSlideup" role="status" aria-live="polite">
+    <span class="poa-nb-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 3l4 4-4 4"></path>
+            <path d="M21 7H8a4 4 0 0 0-4 4"></path>
+            <path d="M7 21l-4-4 4-4"></path>
+            <path d="M3 17h13a4 4 0 0 0 4-4"></path>
+        </svg>
+        <i class="poa-nb-dot"></i>
+    </span>
+
+    <div class="poa-nb-text">
+        <strong class="poa-nb-title">
+            <span class="poa-nb-count" id="poaNotificationCount">0</span> pending loan transfers
+        </strong>
+        <span class="poa-nb-sub">Power of Attorney &middot; needs your approval</span>
     </div>
+
+    <a href="{{ url('loan/pending_loan_transfers') }}" class="poa-nb-btn" id="poaNotificationLink">
+        Review
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+    </a>
+
+    <button class="poa-nb-close" onclick="closePoaNotification()" aria-label="Dismiss">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+    </button>
 </div>
 
 <style>
-    /* POA Notification Bottom Slide-Up - Minimalist Design */
-    .poa-notification-overlay {
+    /* Invisible click-catcher: closes the bar without dimming the page */
+    .poa-nb-overlay {
         position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0, 0, 0, 0.3);
+        inset: 0;
+        background: transparent;
         z-index: 99997;
         display: none;
-        opacity: 0;
-        transition: opacity 0.2s ease;
     }
+    .poa-nb-overlay.active { display: block; }
 
-    .poa-notification-overlay.active {
-        display: block;
-        opacity: 1;
-    }
-
-    .poa-notification-slideup {
+    .poa-nb {
         position: fixed;
-        bottom: -100%;
         left: 50%;
-        transform: translateX(-50%);
-        width: 100%;
-        max-width: 320px;
-        background: #fff;
-        border-radius: 12px 12px 0 0;
-        box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.15);
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
         z-index: 99998;
-        transition: bottom 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-        overflow: hidden;
-        border-top: 3px solid #00a04a;
-    }
-
-    .poa-notification-slideup.active {
-        bottom: 0;
-    }
-
-    .poa-notification-content {
-        padding: 16px 20px 20px;
-    }
-
-    .poa-notification-header {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        margin-bottom: 8px;
+        gap: 10px;
+        width: calc(100% - 24px);
+        max-width: 400px;
+        padding: 8px 8px 8px 10px;
+        background: rgba(17, 24, 22, 0.94);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+        color: #fff;
+        font-family: inherit;
+        transform: translate(-50%, 160%);
+        opacity: 0;
+        pointer-events: none;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .poa-nb.active {
+        transform: translate(-50%, 0);
+        opacity: 1;
+        pointer-events: auto;
     }
 
-    .poa-notification-icon {
+    /* Icon with live status dot */
+    .poa-nb-icon {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 32px;
-        height: 32px;
-        background: #e8f5e9;
-        border-radius: 8px;
-        color: #00a04a;
         flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: rgba(0, 160, 74, 0.16);
+        color: #3ddc84;
+    }
+    .poa-nb-dot {
+        position: absolute;
+        top: -2px;
+        right: -2px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #3ddc84;
+        box-shadow: 0 0 0 2px #111816;
+    }
+    .poa-nb.active .poa-nb-dot { animation: poa-nb-pulse 2s ease-out 3; }
+
+    @keyframes poa-nb-pulse {
+        0%   { box-shadow: 0 0 0 2px #111816, 0 0 0 2px rgba(61, 220, 132, 0.6); }
+        100% { box-shadow: 0 0 0 2px #111816, 0 0 0 9px rgba(61, 220, 132, 0); }
     }
 
-    .poa-notification-title {
-        margin: 0;
-        font-size: 15px;
-        font-weight: 600;
-        color: #1a1a1a;
+    /* Text */
+    .poa-nb-text {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
         flex: 1;
-        text-align: center;
-        padding: 0 12px;
+        min-width: 0;
     }
-
-    .poa-notification-close {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 28px;
-        background: transparent;
-        border: none;
-        border-radius: 6px;
-        color: #999;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        flex-shrink: 0;
+    .poa-nb-title {
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.25;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
-
-    .poa-notification-close:hover {
-        background: #f5f5f5;
-        color: #333;
-    }
-
-    .poa-notification-body {
-        text-align: center;
-        padding: 4px 0 8px;
-    }
-
-    .poa-notification-count {
-        font-size: 36px;
-        font-weight: 700;
-        color: #00a04a;
-        line-height: 1;
-        margin: 0 0 4px;
-    }
-
-    .poa-notification-message {
-        margin: 0;
-        font-size: 12px;
-        color: #888;
-        font-weight: 400;
-    }
-
-    .poa-notification-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        width: 100%;
-        padding: 12px 20px;
+    .poa-nb-count {
+        display: inline-block;
+        min-width: 18px;
+        padding: 0 5px;
+        margin-right: 2px;
+        border-radius: 9px;
         background: #00a04a;
         color: #fff;
-        text-decoration: none;
-        font-size: 14px;
-        font-weight: 600;
-        border-radius: 8px;
-        transition: background 0.15s ease, transform 0.1s ease;
-        border: none;
-        cursor: pointer;
-        margin-top: 4px;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 18px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+    .poa-nb-sub {
+        font-size: 11px;
+        line-height: 1.2;
+        color: rgba(255, 255, 255, 0.55);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    .poa-notification-btn:hover {
-        background: #008a3f;
+    /* Action */
+    .poa-nb-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+        padding: 8px 12px;
+        border-radius: 9px;
+        background: #00a04a;
         color: #fff;
+        font-size: 12.5px;
+        font-weight: 600;
         text-decoration: none;
+        transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .poa-nb-btn:hover { background: #00b856; color: #fff; text-decoration: none; }
+    .poa-nb-btn:active { transform: scale(0.96); }
+    .poa-nb-btn svg { transition: transform 0.15s ease; }
+    .poa-nb-btn:hover svg { transform: translateX(2px); }
+
+    .poa-nb-close {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.45);
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+    .poa-nb-close:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+    .poa-nb-btn:focus-visible,
+    .poa-nb-close:focus-visible { outline: 2px solid #3ddc84; outline-offset: 2px; }
+
+    @media (max-width: 380px) {
+        .poa-nb-sub { display: none; }
     }
 
-    .poa-notification-btn:active {
-        transform: scale(0.98);
-    }
-
-    @media (max-width: 480px) {
-        .poa-notification-slideup {
-            max-width: 100%;
-            border-radius: 12px 12px 0 0;
-        }
-        .poa-notification-content {
-            padding: 14px 16px 18px;
-        }
-        .poa-notification-count {
-            font-size: 32px;
-        }
-        .poa-notification-btn {
-            border-radius: 8px;
-            padding: 14px 20px;
-        }
-    }
-
-    /* Reduced motion */
     @media (prefers-reduced-motion: reduce) {
-        .poa-notification-overlay,
-        .poa-notification-slideup {
-            transition: none;
-        }
+        .poa-nb { transition: opacity 0.15s ease; transform: translate(-50%, 0); }
+        .poa-nb.active .poa-nb-dot { animation: none; }
     }
 </style>
