@@ -195,7 +195,7 @@ class MoneyMovementDashboardController extends Controller
             ->leftJoin('offices', 'wage_bill.branch_id', '=', 'offices.id')
             ->leftJoin('users', 'wage_bill.user_id', '=', 'users.id')
             ->whereBetween('wage_bill.cycle_start', [$startDate, $endDate])
-            ->where('wage_bill.status', 'approved')
+            ->where('wage_bill.status', 'draft')
             ->when($selectedOffice, function ($query) use ($selectedOffice) {
                 $query->where('wage_bill.branch_id', $selectedOffice);
             })

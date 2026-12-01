@@ -202,6 +202,7 @@ use App\Models\Ticket;
                     </span>
                 </a>
                 <ul class="treeview-menu">
+                     <li><a href="{{ url('money_movement/dashboard') }}"><i class="fa fa-circle-o"></i>Money Movement & Financial Control Dashboard</a></li>
                     <li><a href="{{ route('cash_health.national') }}"><i class="fa fa-circle-o"></i>Executive Cash Health Module</a></li>
                     <li><a href="{{ route('ledger.executive') }}"><i class="fa fa-circle-o"></i>Executive Ledger</a></li>
                     <li><a href="{{ url('user/poadashboard') }}"><i class="fa fa-circle-o"></i>POA Dashboard</a></li>
