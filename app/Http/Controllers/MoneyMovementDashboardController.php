@@ -506,6 +506,309 @@ class MoneyMovementDashboardController extends Controller
             ->sortKeys()
             ->values();
 
+
+        // -------------------------------------------------
+        // Comparative analytics: equivalent period one month earlier
+        // -------------------------------------------------
+        $comparisonStartDate = Carbon::parse($startDate)->subMonthNoOverflow()->toDateString();
+        $comparisonEndDate = Carbon::parse($endDate)->subMonthNoOverflow()->toDateString();
+
+        // Rebuild the same transaction population for the comparison period.
+        // Keep source-specific status rules identical to the current dashboard.
+        $previousTransactions = collect();
+
+        $previousExpenses = DB::table('expenses')
+            ->leftJoin('offices', 'expenses.office_id', '=', 'offices.id')
+            ->whereBetween('expenses.date', [$comparisonStartDate, $comparisonEndDate])
+            ->when($selectedOffice, function ($query) use ($selectedOffice) {
+                $query->where('expenses.office_id', $selectedOffice);
+            })
+            ->select(
+                'expenses.id', 'expenses.office_id', 'expenses.name',
+                'expenses.amount', 'expenses.status', 'expenses.expense_type',
+                'expenses.proof_of_payment', 'expenses.files',
+                'expenses.reference_number', 'offices.name as office_name'
+            )->get();
+
+        foreach ($previousExpenses as $item) {
+            $previousTransactions->push([
+                'source' => 'Expense',
+                'office' => $item->office_name ?? 'Unknown Office',
+                'category' => $item->expense_type ?? 'General Expense',
+                'amount' => (float) $item->amount,
+                'status' => $item->status,
+                'reference' => $item->reference_number ?? 'Not recorded',
+                'evidence' => !empty($item->proof_of_payment) || !empty($item->files),
+                'movement_class' => 'expense',
+            ]);
+        }
+
+        $previousFundMovements = DB::table('fund_movements')
+            ->leftJoin('offices', 'fund_movements.office_id', '=', 'offices.id')
+            ->whereBetween('fund_movements.transaction_date', [$comparisonStartDate, $comparisonEndDate])
+            ->when($selectedOffice, function ($query) use ($selectedOffice) {
+                $query->where('fund_movements.office_id', $selectedOffice);
+            })
+            ->select(
+                'fund_movements.movement_type', 'fund_movements.expense_category',
+                'fund_movements.title', 'fund_movements.description',
+                'fund_movements.amount', 'fund_movements.status',
+                'fund_movements.reference_no', 'fund_movements.attachment',
+                'offices.name as office_name'
+            )->get();
+
+        foreach ($previousFundMovements as $item) {
+            $isTransfer = strtolower($item->movement_type ?? '') === 'transfer';
+            $previousTransactions->push([
+                'source' => 'Fund Movement',
+                'office' => $item->office_name ?? 'Unknown Office',
+                'category' => $item->expense_category ?: ucfirst(str_replace('_', ' ', $item->movement_type ?? 'Other')),
+                'amount' => (float) $item->amount,
+                'status' => $item->status ?? 'pending',
+                'reference' => $item->reference_no ?: 'Not recorded',
+                'evidence' => !empty($item->attachment),
+                'movement_class' => $isTransfer ? 'internal_transfer' : 'fund_outflow',
+            ]);
+        }
+
+        $previousWageBills = DB::table('wage_bill')
+            ->leftJoin('offices', 'wage_bill.branch_id', '=', 'offices.id')
+            ->whereBetween('wage_bill.cycle_start', [$comparisonStartDate, $comparisonEndDate])
+            ->where('wage_bill.status', 'approved')
+            ->when($selectedOffice, function ($query) use ($selectedOffice) {
+                $query->where('wage_bill.branch_id', $selectedOffice);
+            })
+            ->select('wage_bill.branch_id', 'wage_bill.net_pay', 'offices.name as office_name')
+            ->get();
+
+        foreach ($previousWageBills as $item) {
+            $previousTransactions->push([
+                'source' => 'Branch Payroll',
+                'office' => $item->office_name ?? 'Unknown Branch',
+                'category' => 'Payroll',
+                'amount' => (float) $item->net_pay,
+                'status' => 'draft',
+                'reference' => 'Not recorded',
+                'evidence' => false,
+                'movement_class' => 'payroll',
+            ]);
+        }
+
+        if (!$selectedOffice || (int) $selectedOffice === 67) {
+            $previousDepartmentalBills = DB::table('departmental_wage_bills')
+                ->whereBetween('cycle_start', [$comparisonStartDate, $comparisonEndDate])
+                ->where('status', 'approved')
+                ->get();
+
+            foreach ($previousDepartmentalBills as $item) {
+                $previousTransactions->push([
+                    'source' => 'Departmental Payroll',
+                    'office' => 'Departmental',
+                    'category' => 'Payroll',
+                    'amount' => (float) $item->net_pay,
+                    'status' => $item->status,
+                    'reference' => 'Not recorded',
+                    'evidence' => false,
+                    'movement_class' => 'payroll',
+                ]);
+            }
+        }
+
+        $previousDepositQuery = DB::table('deposits')
+            ->whereBetween('date', [$comparisonStartDate, $comparisonEndDate])
+            ->when($selectedOffice, function ($query) use ($selectedOffice) {
+                $query->where('office', $selectedOffice);
+            });
+
+        $previousTotalDeposits = (float) (clone $previousDepositQuery)->sum('amount');
+        $previousDepositCount = (clone $previousDepositQuery)->count();
+
+        $previousTotalExpenses = $previousTransactions->where('movement_class', 'expense')->sum('amount');
+        $previousTotalFundOutflows = $previousTransactions->where('movement_class', 'fund_outflow')->sum('amount');
+        $previousTotalPayroll = $previousTransactions->where('movement_class', 'payroll')->sum('amount');
+        $previousTotalInternalTransfers = $previousTransactions->where('movement_class', 'internal_transfer')->sum('amount');
+        $previousTotalRecordedOutflows = $previousTotalExpenses + $previousTotalFundOutflows + $previousTotalPayroll;
+
+        $previousApprovedCount = $previousTransactions->where('status', 'approved')->count();
+        $previousPendingCount = $previousTransactions->filter(function ($item) {
+            return strtolower((string) $item['status']) === 'pending';
+        })->count();
+        $previousRejectedCount = $previousTransactions->filter(function ($item) {
+            return in_array(strtolower((string) $item['status']), ['rejected', 'declined', 'returned']);
+        })->count();
+        $previousOtherStatusCount = $previousTransactions->count()
+            - $previousApprovedCount - $previousPendingCount - $previousRejectedCount;
+
+        $previousWithEvidence = $previousTransactions->where('evidence', true)->count();
+        $previousWithoutEvidence = $previousTransactions->count() - $previousWithEvidence;
+        $previousMissingReferences = $previousTransactions->filter(function ($item) {
+            return $item['reference'] === 'Not recorded';
+        })->count();
+        $previousMissingEvidence = $previousWithoutEvidence;
+        $previousReconciliationNotVerified = $previousTransactions->count();
+
+        $previousEvidencePercentage = $previousTransactions->count() > 0
+            ? ($previousWithEvidence / $previousTransactions->count()) * 100
+            : 0;
+        $currentEvidencePercentage = $transactions->count() > 0
+            ? ($withEvidence / $transactions->count()) * 100
+            : 0;
+
+        // Comparison helper returns both absolute and percentage movement.
+        $makeComparison = function ($current, $previous) {
+            $current = (float) $current;
+            $previous = (float) $previous;
+            $delta = $current - $previous;
+
+            return [
+                'current' => $current,
+                'previous' => $previous,
+                'delta' => $delta,
+                'percent' => $previous != 0 ? ($delta / abs($previous)) * 100 : null,
+                'direction' => $delta > 0 ? 'up' : ($delta < 0 ? 'down' : 'same'),
+            ];
+        };
+
+        $netRecordedMovement = $totalRecordedOutflows - $totalDeposits;
+        $previousNetRecordedMovement = $previousTotalRecordedOutflows - $previousTotalDeposits;
+
+        $comparisonMetrics = [
+            'netRecordedMovement' => $makeComparison($netRecordedMovement, $previousNetRecordedMovement),
+            'totalRecordedOutflows' => $makeComparison($totalRecordedOutflows, $previousTotalRecordedOutflows),
+            'totalDeposits' => $makeComparison($totalDeposits, $previousTotalDeposits),
+            'totalInternalTransfers' => $makeComparison($totalInternalTransfers, $previousTotalInternalTransfers),
+            'totalPayroll' => $makeComparison($totalPayroll, $previousTotalPayroll),
+            'totalTransactions' => $makeComparison($transactions->count(), $previousTransactions->count()),
+            'depositCount' => $makeComparison($depositCount, $previousDepositCount),
+            'totalExpenses' => $makeComparison($totalExpenses, $previousTotalExpenses),
+            'totalFundOutflows' => $makeComparison($totalFundOutflows, $previousTotalFundOutflows),
+            'approvedCount' => $makeComparison($approvedCount, $previousApprovedCount),
+            'pendingCount' => $makeComparison($pendingCount, $previousPendingCount),
+            'rejectedCount' => $makeComparison($rejectedCount, $previousRejectedCount),
+            'otherStatusCount' => $makeComparison($otherStatusCount, $previousOtherStatusCount),
+            'missingReferences' => $makeComparison($missingReferences->count(), $previousMissingReferences),
+            'withoutEvidence' => $makeComparison($withoutEvidence, $previousMissingEvidence),
+            'reconciliationNotVerified' => $makeComparison($reconciliationNotVerified, $previousReconciliationNotVerified),
+            'withEvidence' => $makeComparison($withEvidence, $previousWithEvidence),
+            'evidencePercentage' => $makeComparison($currentEvidencePercentage, $previousEvidencePercentage),
+        ];
+
+        // Match breakdown rows by their labels so new categories/offices are included.
+        $buildBreakdownComparison = function ($currentRows, $previousRows, $labelKey, $amountKey, $countKey = null) use ($makeComparison) {
+            $currentMap = collect($currentRows)->keyBy($labelKey);
+            $previousMap = collect($previousRows)->keyBy($labelKey);
+            $labels = $currentMap->keys()->merge($previousMap->keys())->unique()->values();
+
+            return $labels->map(function ($label) use ($currentMap, $previousMap, $labelKey, $amountKey, $countKey, $makeComparison) {
+                $current = $currentMap->get($label, []);
+                $previous = $previousMap->get($label, []);
+                $row = [
+                    $labelKey => $label,
+                    'current_amount' => (float) ($current[$amountKey] ?? 0),
+                    'previous_amount' => (float) ($previous[$amountKey] ?? 0),
+                    'amount' => $makeComparison($current[$amountKey] ?? 0, $previous[$amountKey] ?? 0),
+                ];
+                if ($countKey) {
+                    $row['current_count'] = (float) ($current[$countKey] ?? 0);
+                    $row['previous_count'] = (float) ($previous[$countKey] ?? 0);
+                    $row[$countKey] = $makeComparison($current[$countKey] ?? 0, $previous[$countKey] ?? 0);
+                }
+                return $row;
+            })->sortByDesc(function ($row) {
+                return abs($row['amount']['delta']);
+            })->values();
+        };
+
+        $previousCategoryBreakdown = $previousTransactions
+            ->whereNotIn('movement_class', ['internal_transfer'])
+            ->groupBy('category')
+            ->map(function ($items, $category) {
+                return ['category' => $category, 'amount' => $items->sum('amount'), 'count' => $items->count()];
+            })->values();
+
+        $previousOfficeBreakdown = $previousTransactions
+            ->whereNotIn('movement_class', ['internal_transfer'])
+            ->groupBy('office')
+            ->map(function ($items, $office) {
+                return ['office' => $office, 'amount' => $items->sum('amount'), 'count' => $items->count()];
+            })->values();
+
+        $previousWageBillBreakdown = $previousTransactions
+            ->where('movement_class', 'payroll')
+            ->groupBy('office')
+            ->map(function ($items, $office) {
+                return ['office' => $office, 'amount' => $items->sum('amount'), 'employee_count' => $items->count()];
+            })->values();
+
+        $comparisonBreakdowns = [
+            'categories' => $buildBreakdownComparison($categoryBreakdown->toArray(), $previousCategoryBreakdown->toArray(), 'category', 'amount', 'count'),
+            'offices' => $buildBreakdownComparison($officeBreakdown->toArray(), $previousOfficeBreakdown->toArray(), 'office', 'amount', 'count'),
+            'wageBillOffices' => $buildBreakdownComparison($wageBillBreakdown->toArray(), $previousWageBillBreakdown->toArray(), 'office', 'amount', 'employee_count'),
+            'types' => collect([
+                ['label' => 'Expenses', 'amount' => $totalExpenses],
+                ['label' => 'Fund Payments / Other Outflows', 'amount' => $totalFundOutflows],
+                ['label' => 'Payroll', 'amount' => $totalPayroll],
+                ['label' => 'Internal Transfers', 'amount' => $totalInternalTransfers],
+            ])->map(function ($row) use ($previousTotalExpenses, $previousTotalFundOutflows, $previousTotalPayroll, $previousTotalInternalTransfers, $makeComparison) {
+                $previous = [
+                    'Expenses' => $previousTotalExpenses,
+                    'Fund Payments / Other Outflows' => $previousTotalFundOutflows,
+                    'Payroll' => $previousTotalPayroll,
+                    'Internal Transfers' => $previousTotalInternalTransfers,
+                ][$row['label']];
+                return [
+                    'label' => $row['label'],
+                    'current_amount' => (float) $row['amount'],
+                    'amount' => $makeComparison($row['amount'], $previous),
+                ];
+            }),
+        ];
+
+        $comparisonBreakdowns['types'] = $comparisonBreakdowns['types']->map(function ($row) use ($totalRecordedOutflows, $previousTotalRecordedOutflows) {
+            $row['current_percentage'] = $totalRecordedOutflows > 0
+                ? ($row['current_amount'] / $totalRecordedOutflows) * 100
+                : 0;
+            $row['previous_percentage'] = $previousTotalRecordedOutflows > 0
+                ? ($row['amount']['previous'] / $previousTotalRecordedOutflows) * 100
+                : 0;
+            $row['percentage_point_change'] = $row['current_percentage'] - $row['previous_percentage'];
+            return $row;
+        });
+
+        // Management commentary highlights the largest observed drivers.
+        // These are contributing movements, not proof of the underlying cause.
+        $largestCategoryMovement = $comparisonBreakdowns['categories']->first();
+        $largestOfficeMovement = $comparisonBreakdowns['offices']->first();
+        $largestTypeMovement = $comparisonBreakdowns['types']->sortByDesc(function ($row) {
+            return abs($row['amount']['delta']);
+        })->first();
+
+        $comparisonInsights = [];
+        if (abs($netRecordedMovement - $previousNetRecordedMovement) > 0.009) {
+            $comparisonInsights[] = 'Net recorded outflow '
+                . ($netRecordedMovement > $previousNetRecordedMovement ? 'increased' : 'decreased')
+                . ' by K' . number_format(abs($netRecordedMovement - $previousNetRecordedMovement), 2)
+                . ' compared with the equivalent period.';
+        }
+        if ($largestTypeMovement && abs($largestTypeMovement['amount']['delta']) > 0.009) {
+            $comparisonInsights[] = $largestTypeMovement['label'] . ' had the largest change by transaction type, moving by K'
+                . number_format(abs($largestTypeMovement['amount']['delta']), 2)
+                . ($largestTypeMovement['amount']['delta'] > 0 ? ' higher' : ' lower') . ' than the comparison period.';
+        }
+        if ($largestCategoryMovement && abs($largestCategoryMovement['amount']['delta']) > 0.009) {
+            $comparisonInsights[] = 'The largest category movement was ' . $largestCategoryMovement['category']
+                . ', changing by K' . number_format(abs($largestCategoryMovement['amount']['delta']), 2)
+                . ($largestCategoryMovement['amount']['delta'] > 0 ? ' higher' : ' lower') . '.';
+        }
+        if ($largestOfficeMovement && abs($largestOfficeMovement['amount']['delta']) > 0.009) {
+            $comparisonInsights[] = $largestOfficeMovement['office'] . ' had the largest office-level movement, changing by K'
+                . number_format(abs($largestOfficeMovement['amount']['delta']), 2)
+                . ($largestOfficeMovement['amount']['delta'] > 0 ? ' higher' : ' lower') . '.';
+        }
+
+        $comparisonPeriodLabel = Carbon::parse($comparisonStartDate)->format('d M Y')
+            . ' – ' . Carbon::parse($comparisonEndDate)->format('d M Y');
+
         return view('journal.money_movement_dashboard', compact(
             'startDate',
             'endDate',
@@ -534,7 +837,14 @@ class MoneyMovementDashboardController extends Controller
             'missingEvidence',
             'pendingTransactions',
             'reconciliationNotVerified',
-            'monthlyTrend'
+            'monthlyTrend',
+            'comparisonStartDate',
+            'comparisonEndDate',
+            'comparisonPeriodLabel',
+            'netRecordedMovement',
+            'comparisonMetrics',
+            'comparisonBreakdowns',
+            'comparisonInsights'
         ));
     }
 }

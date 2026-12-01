@@ -1,125 +1,156 @@
 
 @extends('layouts.master')
 
-@section('title', 'Money Movement Dashboard')
+@section('title', 'Money Movement & Financial Control Dashboard')
 
 @section('content')
 
 <style>
     .money-dashboard {
-        padding: 10px 0 30px;
+        padding: 12px 0 36px;
+        color: #263445;
+    }
+
+    .money-dashboard .content-header h1 {
+        font-size: 25px;
+        font-weight: 700;
+        color: #1f2937;
+        margin-bottom: 7px;
+    }
+
+    .money-dashboard .content-header p {
+        max-width: 850px;
+        line-height: 1.6;
+        font-size: 13px;
     }
 
     .money-dashboard .panel-card {
         background: #fff;
-        border-radius: 8px;
+        border-radius: 12px;
         padding: 20px;
         margin-bottom: 20px;
-        box-shadow: 0 2px 8px rgba(0,0,0,.06);
-        border: 1px solid #edf0f2;
+        box-shadow: 0 3px 14px rgba(31, 45, 61, .055);
+        border: 1px solid #e9eef3;
+        transition: box-shadow .2s ease, transform .2s ease;
+    }
+
+    .money-dashboard .panel-card:hover {
+        box-shadow: 0 6px 20px rgba(31, 45, 61, .085);
     }
 
     .money-dashboard .metric {
-        min-height: 125px;
+        min-height: 158px;
+        position: relative;
+        overflow: hidden;
         border-left: 4px solid #3c8dbc;
+        padding: 18px 18px 16px;
     }
 
+    .money-dashboard .metric:after {
+        content: '';
+        position: absolute;
+        right: -22px;
+        top: -26px;
+        width: 82px;
+        height: 82px;
+        border-radius: 50%;
+        background: rgba(60, 141, 188, .07);
+        pointer-events: none;
+    }
+
+    .money-dashboard .metric:has(.text-success) { border-left-color: #20a464; }
+    .money-dashboard .metric:has(.text-danger) { border-left-color: #dc5555; }
+    .money-dashboard .metric:has(.text-warning) { border-left-color: #e4a32b; }
+    .money-dashboard .metric:has(.text-info) { border-left-color: #269bb5; }
+    .money-dashboard .metric:has(.text-primary) { border-left-color: #5575d8; }
+
     .money-dashboard .metric .metric-label {
-        color: #777;
-        font-size: 13px;
+        color: #667085;
+        font-size: 11px;
+        letter-spacing: .055em;
         text-transform: uppercase;
-        font-weight: 600;
+        font-weight: 700;
     }
 
     .money-dashboard .metric .metric-value {
-        font-size: 27px;
-        font-weight: 700;
-        margin-top: 12px;
-        color: #222;
+        font-size: 25px;
+        line-height: 1.2;
+        font-weight: 750;
+        margin-top: 11px;
+        color: #202b3c;
+        overflow-wrap: anywhere;
     }
 
     .money-dashboard .metric .metric-description {
-        color: #888;
-        font-size: 12px;
-        margin-top: 5px;
+        color: #8490a0;
+        font-size: 11px;
+        line-height: 1.45;
+        margin-top: 6px;
+        min-height: 30px;
     }
 
     .money-dashboard .section-heading {
         font-weight: 700;
-        font-size: 18px;
-        margin: 0 0 5px;
+        font-size: 17px;
+        color: #263445;
+        margin: 0 0 6px;
     }
 
     .money-dashboard .section-description {
-        color: #777;
-        font-size: 13px;
-        margin-bottom: 18px;
+        color: #7a8796;
+        font-size: 12px;
+        line-height: 1.6;
+        margin-bottom: 16px;
     }
 
     .money-dashboard .progress {
         height: 9px;
-        margin: 8px 0 15px;
-        background: #edf0f2;
-        border-radius: 10px;
+        margin: 9px 0 15px;
+        background: #edf1f5;
+        border-radius: 20px;
+        overflow: hidden;
     }
 
-    .money-dashboard .progress-bar {
-        border-radius: 10px;
-    }
+    .money-dashboard .progress-bar { border-radius: 20px; }
 
     .money-dashboard .status-label {
-        padding: 5px 9px;
+        padding: 5px 10px;
         border-radius: 20px;
-        font-size: 11px;
-        font-weight: 600;
+        font-size: 10px;
+        font-weight: 700;
         text-transform: uppercase;
         display: inline-block;
     }
 
-    .status-approved {
-        background: #e5f6eb;
-        color: #218838;
-    }
+    .status-approved { background: #e5f6eb; color: #218348; }
+    .status-pending { background: #fff4d8; color: #956600; }
+    .status-rejected, .status-declined, .status-returned { background: #fde8e8; color: #b83232; }
+    .status-other { background: #edf0f4; color: #596579; }
 
-    .status-pending {
-        background: #fff3cd;
-        color: #856404;
-    }
-
-    .status-rejected,
-    .status-declined,
-    .status-returned {
-        background: #f8d7da;
-        color: #721c24;
-    }
-
-    .status-other {
-        background: #e9ecef;
-        color: #495057;
+    .money-dashboard .table {
+        margin-bottom: 0;
+        font-size: 12px;
     }
 
     .money-dashboard .table th {
-        background: #f7f9fa;
+        background: #f5f7fa;
+        color: #586579;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: .04em;
         white-space: nowrap;
+        border-bottom: 1px solid #e4e9ef;
     }
 
     .money-dashboard .table td {
         vertical-align: middle !important;
+        border-color: #edf0f4;
     }
 
-    .money-dashboard .amount {
-        font-weight: 700;
-        white-space: nowrap;
-    }
-
-    .money-dashboard .exception-number {
-        font-size: 26px;
-        font-weight: 700;
-    }
-
-    .money-dashboard .exception-card {
-        border-left: 4px solid #dd4b39;
-    }
+    .money-dashboard .table-hover tbody tr:hover { background: #f8fbff; }
+    .money-dashboard .amount { font-weight: 700; white-space: nowrap; color: #263445; }
+    .money-dashboard .exception-number { font-size: 27px; font-weight: 750; margin: 8px 0; }
+    .money-dashboard .exception-card { border-left: 4px solid #dc5555; background: #fffdfd; }
 
     .money-dashboard .filter-form {
         display: flex;
@@ -128,14 +159,25 @@
         align-items: end;
     }
 
-    .money-dashboard .filter-form .form-group {
-        margin-bottom: 0;
-        min-width: 160px;
+    .money-dashboard .filter-form .form-group { margin-bottom: 0; min-width: 160px; }
+    .money-dashboard .filter-form label {
+        color: #586579;
+        font-size: 11px;
+        font-weight: 700;
+        margin-bottom: 6px;
     }
-
-    .money-dashboard .table-responsive {
-        border: none;
+    .money-dashboard .form-control {
+        border-radius: 7px;
+        border-color: #dce3eb;
+        box-shadow: none;
+        height: 38px;
     }
+    .money-dashboard .form-control:focus {
+        border-color: #3c8dbc;
+        box-shadow: 0 0 0 3px rgba(60, 141, 188, .10);
+    }
+    .money-dashboard .btn { border-radius: 7px; font-weight: 600; padding: 8px 13px; }
+    .money-dashboard .table-responsive { border: none; }
 
     .money-dashboard .collapse-toggle {
         display: flex;
@@ -148,35 +190,53 @@
         color: inherit;
         text-align: left;
     }
+    .money-dashboard .collapse-toggle:focus { outline: none; }
+    .money-dashboard .collapse-toggle .fa { margin-left: 10px; transition: transform .2s ease; color: #8290a2; }
+    .money-dashboard .collapse-toggle[aria-expanded="true"] .fa { transform: rotate(180deg); }
 
-    .money-dashboard .collapse-toggle:focus {
-        outline: none;
+    /* Comparison values are deliberately shown as clear, readable chips. */
+    .money-dashboard .comparison-note {
+        display: block;
+        margin-top: 10px;
+        padding: 7px 9px;
+        border-radius: 7px;
+        background: #f0f5fb;
+        border: 1px solid #e1eaf5;
+        font-size: 11px;
+        line-height: 1.55;
+        color: #53657b;
     }
-
-    .money-dashboard .collapse-toggle .fa {
-        margin-left: 10px;
-        transition: transform .2s ease;
+    .money-dashboard .comparison-note strong {
+        color: #245f9d;
+        font-weight: 800;
     }
-
-    .money-dashboard .collapse-toggle[aria-expanded="true"] .fa {
-        transform: rotate(180deg);
+    .money-dashboard .comparison-panel {
+        border: 1px solid #dce9f7;
+        border-left: 4px solid #3c8dbc;
+        background: linear-gradient(135deg, #f7fbff 0%, #ffffff 75%);
     }
-
-    .money-dashboard .collapse-summary {
-        color: #777;
-        font-size: 12px;
-        font-weight: 400;
-        margin-left: 8px;
+    .money-dashboard .comparison-panel .section-description { margin-bottom: 8px; }
+    .money-dashboard .comparison-table-note {
+        display: inline-block;
+        font-size: 10px;
+        color: #526984;
+        background: #f0f5fb;
+        border-radius: 5px;
+        padding: 3px 6px;
+        margin-top: 5px;
+        white-space: nowrap;
     }
+    .money-dashboard .collapse-summary { color: #8290a2; font-size: 11px; font-weight: 400; margin-left: 8px; }
 
     @media(max-width: 767px) {
-        .money-dashboard .metric .metric-value {
-            font-size: 22px;
-        }
-
-        .money-dashboard .filter-form .form-group {
-            width: 100%;
-        }
+        .money-dashboard { padding-top: 4px; }
+        .money-dashboard .content-header h1 { font-size: 21px; }
+        .money-dashboard .metric { min-height: 0; padding: 15px; }
+        .money-dashboard .metric .metric-value { font-size: 22px; }
+        .money-dashboard .filter-form .form-group { width: 100%; min-width: 100%; }
+        .money-dashboard .filter-form .btn { width: 100%; }
+        .money-dashboard .panel-card { padding: 15px; border-radius: 10px; }
+        .money-dashboard .comparison-table-note { white-space: normal; }
     }
 </style>
 
@@ -185,7 +245,7 @@
     <section class="content-header">
         <h1>
             <i class="fa fa-line-chart"></i>
-            Money Movement Dashboard
+            Money Movement & Financial Control Dashboard
         </h1>
 
         <p class="text-muted">
@@ -263,7 +323,35 @@
             These figures show the money recorded during the selected period.
             Internal transfers are displayed separately because moving money
             between company accounts does not necessarily mean money was spent.
+            Net recorded outflow is a cash-movement indicator, not an accounting profit or loss figure.
         </p>
+
+        <div class="panel-card comparison-panel">
+            <h4 class="section-heading">Period-over-period comparison</h4>
+            <p class="section-description">
+                Current period: <strong>{{ \Carbon\Carbon::parse($startDate)->format('d M Y') }} – {{ \Carbon\Carbon::parse($endDate)->format('d M Y') }}</strong>.
+                Compared with the equivalent date range one month earlier:
+                <strong>{{ $comparisonPeriodLabel }}</strong>.
+            </p>
+            <p class="text-muted" style="font-size:12px; line-height:1.6; margin-bottom:0;">
+                <strong>How to read this:</strong> each comparison shows the previous figure and the amount it changed.
+                A plus sign means the figure increased; a minus sign means it decreased. Whether that is good or bad depends
+                on the item being measured (for example, more deposits are generally positive, while more missing evidence needs attention).
+                Changes show what moved, not necessarily why it moved.
+            </p>
+            @if(count($comparisonInsights))
+                <hr style="margin:12px 0;">
+                <strong>Largest observed movements</strong>
+                <ul style="margin:8px 0 0; padding-left:20px;">
+                    @foreach($comparisonInsights as $insight)
+                        <li>{{ $insight }}</li>
+                    @endforeach
+                </ul>
+            @else
+                <hr style="margin:12px 0;">
+                <span class="text-muted">No material changes were identified in the main spending breakdowns.</span>
+            @endif
+        </div>
 
         <div class="row">
 
@@ -274,8 +362,35 @@
                         K{{ number_format($totalRecordedOutflows, 2) }}
                     </div>
                     <div class="metric-description">
-                        Expenses + fund outflows + approved payroll
+                        Expenses + fund outflows + payroll
                     </div>
+                    @php
+                        $cmp = $comparisonMetrics['totalRecordedOutflows'];
+                    @endphp
+                    <small class="comparison-note">Previous: K{{ number_format($cmp['previous'], 2) }} ·
+                        Change: <strong>{{ $cmp['delta'] >= 0 ? '+' : '-' }}K{{ number_format(abs($cmp['delta']), 2) }}</strong>
+                        ({{ $cmp['percent'] === null ? 'new' : number_format($cmp['percent'], 1) . '%' }})
+                    </small>
+                </div>
+            </div>
+
+            <div class="col-lg-3 col-md-6 col-sm-6">
+                <div class="panel-card metric">
+                    <div class="metric-label">Net recorded outflow</div>
+                    <div class="metric-value {{ $netRecordedMovement >= 0 ? 'text-danger' : 'text-success' }}">
+                        K{{ number_format($netRecordedMovement, 2) }}
+                    </div>
+                    <div class="metric-description">
+                        Recorded outflows minus deposits. Positive means outflows exceeded deposits.
+                    </div>
+                    @php
+                        $cmp = $comparisonMetrics['netRecordedMovement'];
+                    @endphp
+                    <small class="comparison-note">
+                        Previous: K{{ number_format($cmp['previous'], 2) }} ·
+                        Change: {{ $cmp['delta'] >= 0 ? '+' : '-' }}K{{ number_format(abs($cmp['delta']), 2) }}
+                        ({{ $cmp['percent'] === null ? 'new' : number_format($cmp['percent'], 1) . '%' }})
+                    </small>
                 </div>
             </div>
 
@@ -288,6 +403,15 @@
                     <div class="metric-description">
                         {{ number_format($depositCount) }} deposit records
                     </div>
+                    @php
+                        $cmp = $comparisonMetrics['totalDeposits'];
+                    @endphp
+                    <small class="comparison-note">Previous: K{{ number_format($cmp['previous'], 2) }} ·
+                        Change: <strong>{{ $cmp['delta'] >= 0 ? '+' : '-' }}K{{ number_format(abs($cmp['delta']), 2) }}</strong>
+                        ({{ $cmp['percent'] === null ? 'new' : number_format($cmp['percent'], 1) . '%' }})
+                        <br>Deposit count: {{ number_format($comparisonMetrics['depositCount']['previous']) }} previously
+                        ({{ $comparisonMetrics['depositCount']['delta'] >= 0 ? '+' : '' }}{{ number_format($comparisonMetrics['depositCount']['delta']) }})
+                    </small>
                 </div>
             </div>
 
@@ -300,6 +424,13 @@
                     <div class="metric-description">
                         Money moved between accounts
                     </div>
+                    @php
+                        $cmp = $comparisonMetrics['totalInternalTransfers'];
+                    @endphp
+                    <small class="comparison-note">Previous: K{{ number_format($cmp['previous'], 2) }} ·
+                        Change: {{ $cmp['delta'] >= 0 ? '+' : '-' }}K{{ number_format(abs($cmp['delta']), 2) }}
+                        ({{ $cmp['percent'] === null ? 'new' : number_format($cmp['percent'], 1) . '%' }})
+                    </small>
                 </div>
             </div>
 
@@ -312,6 +443,13 @@
                     <div class="metric-description">
                         Approved employee net pay for the selected period
                     </div>
+                    @php
+                        $cmp = $comparisonMetrics['totalPayroll'];
+                    @endphp
+                    <small class="comparison-note">Previous: K{{ number_format($cmp['previous'], 2) }} ·
+                        Change: {{ $cmp['delta'] >= 0 ? '+' : '-' }}K{{ number_format(abs($cmp['delta']), 2) }}
+                        ({{ $cmp['percent'] === null ? 'new' : number_format($cmp['percent'], 1) . '%' }})
+                    </small>
                 </div>
             </div>
 
@@ -324,6 +462,13 @@
                     <div class="metric-description">
                         Records from the connected sources
                     </div>
+                    @php
+                        $cmp = $comparisonMetrics['totalTransactions'];
+                    @endphp
+                    <small class="comparison-note">Previous: {{ number_format($cmp['previous']) }} ·
+                        Change: {{ $cmp['delta'] >= 0 ? '+' : '' }}{{ number_format($cmp['delta']) }}
+                        ({{ $cmp['percent'] === null ? 'new' : number_format($cmp['percent'], 1) . '%' }})
+                    </small>
                 </div>
             </div>
 
@@ -344,13 +489,11 @@
                 <div class="panel-card">
                     <h4 class="section-heading">Outflows by type</h4>
 
-                    @php
-                        $outflowBase = max((float)$totalRecordedOutflows, 0.01);
-                    @endphp
-
-                    @foreach($typeBreakdown as $type)
+                    @foreach($comparisonBreakdowns['types'] as $type)
                         @php
-                            $percentage = ($type['amount'] / $outflowBase) * 100;
+                            $percentage = (float) $totalRecordedOutflows > 0
+                                ? (((float) $type['current_amount'] / (float) $totalRecordedOutflows) * 100)
+                                : 0;
                         @endphp
 
                         <div style="margin-bottom:18px;">
@@ -358,7 +501,7 @@
                                 <strong>{{ $type['label'] }}</strong>
 
                                 <span class="pull-right amount">
-                                    K{{ number_format($type['amount'], 2) }}
+                                    K{{ number_format($type['current_amount'], 2) }}
                                 </span>
                             </div>
 
@@ -371,7 +514,19 @@
 
                             <small class="text-muted">
                                 {{ number_format($percentage, 1) }}% of recorded outflows
+                                · Previous: {{ number_format($type['previous_percentage'], 1) }}%
+                                · Share change: {{ $type['percentage_point_change'] >= 0 ? '+' : '' }}{{ number_format($type['percentage_point_change'], 1) }} pp
                             </small>
+                            @php
+                                $typeComparison = $type['amount'];
+                            @endphp
+                            @if($typeComparison)
+                                <small class="comparison-note">
+                                    Previous: K{{ number_format($typeComparison['previous'], 2) }} ·
+                                    Change: {{ $typeComparison['delta'] >= 0 ? '+' : '-' }}K{{ number_format(abs($typeComparison['delta']), 2) }}
+                                    ({{ $typeComparison['percent'] === null ? 'new' : number_format($typeComparison['percent'], 1) . '%' }})
+                                </small>
+                            @endif
                         </div>
                     @endforeach
                 </div>
@@ -399,17 +554,27 @@
                                 <tr>
                                     <th>Category</th>
                                     <th>Transactions</th>
-                                    <th class="text-right">Amount</th>
+                                    <th class="text-right">Amount / comparison</th>
                                 </tr>
                             </thead>
 
                             <tbody>
-                                @forelse($categoryBreakdown as $category)
+                                @forelse($comparisonBreakdowns['categories'] as $category)
                                     <tr>
                                         <td>{{ $category['category'] }}</td>
-                                        <td>{{ $category['count'] }}</td>
+                                        @php
+                                            $catCmp = $category;
+                                        @endphp
+                                        <td>{{ number_format($category['current_count']) }}
+                                            @if($catCmp)
+                                                <small class="comparison-table-note">Prev. {{ number_format($catCmp['count']['previous']) }} · Δ {{ $catCmp['count']['delta'] >= 0 ? '+' : '' }}{{ number_format($catCmp['count']['delta']) }}</small>
+                                            @endif
+                                        </td>
                                         <td class="text-right amount">
-                                            K{{ number_format($category['amount'], 2) }}
+                                            K{{ number_format($category['current_amount'], 2) }}
+                                            @if($catCmp)
+                                                <small class="comparison-table-note">Prev. K{{ number_format($catCmp['amount']['previous'], 2) }} · Δ {{ $catCmp['amount']['delta'] >= 0 ? '+' : '-' }}K{{ number_format(abs($catCmp['amount']['delta']), 2) }} ({{ $catCmp['amount']['percent'] === null ? 'new' : number_format($catCmp['amount']['percent'], 1) . '%' }})</small>
+                                            @endif
                                         </td>
                                     </tr>
                                 @empty
@@ -454,17 +619,27 @@
                         <tr>
                             <th>Office</th>
                             <th>Number of transactions</th>
-                            <th class="text-right">Total amount</th>
+                            <th class="text-right">Total amount / comparison</th>
                         </tr>
                     </thead>
 
                     <tbody>
-                        @forelse($officeBreakdown as $office)
+                        @forelse($comparisonBreakdowns['offices'] as $office)
                             <tr>
                                 <td><strong>{{ $office['office'] }}</strong></td>
-                                <td>{{ number_format($office['count']) }}</td>
+                                @php
+                                    $officeCmp = $office;
+                                @endphp
+                                <td>{{ number_format($office['current_count']) }}
+                                    @if($officeCmp)
+                                        <small class="comparison-table-note">Prev. {{ number_format($officeCmp['count']['previous']) }} · Δ {{ $officeCmp['count']['delta'] >= 0 ? '+' : '' }}{{ number_format($officeCmp['count']['delta']) }}</small>
+                                    @endif
+                                </td>
                                 <td class="text-right amount">
-                                    K{{ number_format($office['amount'], 2) }}
+                                    K{{ number_format($office['current_amount'], 2) }}
+                                    @if($officeCmp)
+                                        <small class="comparison-table-note">Prev. K{{ number_format($officeCmp['amount']['previous'], 2) }} · Δ {{ $officeCmp['amount']['delta'] >= 0 ? '+' : '-' }}K{{ number_format(abs($officeCmp['amount']['delta']), 2) }} ({{ $officeCmp['amount']['percent'] === null ? 'new' : number_format($officeCmp['amount']['percent'], 1) . '%' }})</small>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -513,16 +688,26 @@
                             <tr>
                                 <th>Branch / Office</th>
                                 <th>Number of employees</th>
-                                <th class="text-right">Total wage bill</th>
+                                <th class="text-right">Total wage bill / comparison</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($wageBillBreakdown as $branch)
+                            @forelse($comparisonBreakdowns['wageBillOffices'] as $branch)
                                 <tr>
                                     <td><strong>{{ $branch['office'] }}</strong></td>
-                                    <td>{{ number_format($branch['employee_count']) }}</td>
+                                    @php
+                                        $wageCmp = $branch;
+                                    @endphp
+                                    <td>{{ number_format($branch['current_count']) }}
+                                        @if($wageCmp)
+                                            <small class="comparison-table-note">Prev. {{ number_format($wageCmp['employee_count']['previous']) }} · Δ {{ $wageCmp['employee_count']['delta'] >= 0 ? '+' : '' }}{{ number_format($wageCmp['employee_count']['delta']) }}</small>
+                                        @endif
+                                    </td>
                                     <td class="text-right amount">
-                                        K{{ number_format($branch['amount'], 2) }}
+                                        K{{ number_format($branch['current_amount'], 2) }}
+                                        @if($wageCmp)
+                                            <small class="comparison-table-note">Prev. K{{ number_format($wageCmp['amount']['previous'], 2) }} · Δ {{ $wageCmp['amount']['delta'] >= 0 ? '+' : '-' }}K{{ number_format(abs($wageCmp['amount']['delta']), 2) }} ({{ $wageCmp['amount']['percent'] === null ? 'new' : number_format($wageCmp['amount']['percent'], 1) . '%' }})</small>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty
@@ -565,6 +750,12 @@
                         {{ number_format($approvedCount) }}
                     </div>
                     <div class="metric-description">Approved records</div>
+                    @php
+                        $cmp = $comparisonMetrics['approvedCount'];
+                    @endphp
+                    <small class="comparison-note">Previous: {{ number_format($cmp['previous']) }} ·
+                        Change: {{ $cmp['delta'] >= 0 ? '+' : '' }}{{ number_format($cmp['delta']) }}
+                    </small>
                 </div>
             </div>
 
@@ -575,6 +766,12 @@
                         {{ number_format($pendingCount) }}
                     </div>
                     <div class="metric-description">Awaiting a decision</div>
+                    @php
+                        $cmp = $comparisonMetrics['pendingCount'];
+                    @endphp
+                    <small class="comparison-note">Previous: {{ number_format($cmp['previous']) }} ·
+                        Change: {{ $cmp['delta'] >= 0 ? '+' : '' }}{{ number_format($cmp['delta']) }}
+                    </small>
                 </div>
             </div>
 
@@ -585,6 +782,12 @@
                         {{ number_format($rejectedCount) }}
                     </div>
                     <div class="metric-description">Not approved as submitted</div>
+                    @php
+                        $cmp = $comparisonMetrics['rejectedCount'];
+                    @endphp
+                    <small class="comparison-note">Previous: {{ number_format($cmp['previous']) }} ·
+                        Change: {{ $cmp['delta'] >= 0 ? '+' : '' }}{{ number_format($cmp['delta']) }}
+                    </small>
                 </div>
             </div>
 
@@ -595,6 +798,12 @@
                         {{ number_format($otherStatusCount) }}
                     </div>
                     <div class="metric-description">Draft or other states</div>
+                    @php
+                        $cmp = $comparisonMetrics['otherStatusCount'];
+                    @endphp
+                    <small class="comparison-note">Previous: {{ number_format($cmp['previous']) }} ·
+                        Change: {{ $cmp['delta'] >= 0 ? '+' : '' }}{{ number_format($cmp['delta']) }}
+                    </small>
                 </div>
             </div>
 
@@ -617,6 +826,12 @@
                     <div class="exception-number text-danger">
                         {{ $missingReferences->count() }}
                     </div>
+                    @php
+                        $cmp = $comparisonMetrics['missingReferences'];
+                    @endphp
+                    <small class="comparison-note">Previous: {{ number_format($cmp['previous']) }} ·
+                        Change: {{ $cmp['delta'] >= 0 ? '+' : '' }}{{ number_format($cmp['delta']) }}
+                    </small>
                     <small class="text-muted">
                         Transactions without a recorded reference number.
                     </small>
@@ -629,6 +844,12 @@
                     <div class="exception-number text-danger">
                         {{ $withoutEvidence }}
                     </div>
+                    @php
+                        $cmp = $comparisonMetrics['withoutEvidence'];
+                    @endphp
+                    <small class="comparison-note">Previous: {{ number_format($cmp['previous']) }} ·
+                        Change: {{ $cmp['delta'] >= 0 ? '+' : '' }}{{ number_format($cmp['delta']) }}
+                    </small>
                     <small class="text-muted">
                         Transactions without an attachment or proof field.
                     </small>
@@ -641,6 +862,12 @@
                     <div class="exception-number text-danger">
                         {{ $reconciliationNotVerified }}
                     </div>
+                    @php
+                        $cmp = $comparisonMetrics['reconciliationNotVerified'];
+                    @endphp
+                    <small class="comparison-note">Previous: {{ number_format($cmp['previous']) }} ·
+                        Change: {{ $cmp['delta'] >= 0 ? '+' : '' }}{{ number_format($cmp['delta']) }}
+                    </small>
                     <small class="text-muted">
                         The supplied records do not establish reconciliation.
                     </small>
@@ -670,6 +897,13 @@
                 {{ number_format($evidencePercentage, 1) }}%
                 <small class="text-muted">with recorded evidence</small>
             </h3>
+            @php
+                $evidenceCmp = $comparisonMetrics['evidencePercentage'];
+            @endphp
+            <small class="comparison-note">
+                Previous coverage: {{ number_format($evidenceCmp['previous'], 1) }}% ·
+                Change: {{ $evidenceCmp['delta'] >= 0 ? '+' : '' }}{{ number_format($evidenceCmp['delta'], 1) }} percentage points
+            </small>
 
             <div class="progress" style="height:15px;">
                 <div class="progress-bar progress-bar-success"
@@ -682,6 +916,8 @@
                     <span class="text-success">
                         <i class="fa fa-check-circle"></i>
                         {{ $withEvidence }} with evidence recorded
+                        <small class="comparison-table-note">Previous: {{ number_format($comparisonMetrics['withEvidence']['previous']) }} ·
+                            Δ {{ $comparisonMetrics['withEvidence']['delta'] >= 0 ? '+' : '' }}{{ number_format($comparisonMetrics['withEvidence']['delta']) }}</small>
                     </span>
                 </div>
 
@@ -689,6 +925,8 @@
                     <span class="text-danger">
                         <i class="fa fa-exclamation-circle"></i>
                         {{ $withoutEvidence }} without evidence recorded
+                        <small class="comparison-table-note">Previous: {{ number_format($comparisonMetrics['withoutEvidence']['previous']) }} ·
+                            Δ {{ $comparisonMetrics['withoutEvidence']['delta'] >= 0 ? '+' : '' }}{{ number_format($comparisonMetrics['withoutEvidence']['delta']) }}</small>
                     </span>
                 </div>
             </div>
@@ -708,7 +946,9 @@
                         5. Deposit transaction register
                         <span class="collapse-summary">
                             {{ number_format($depositCount) }} records ·
-                            K{{ number_format($totalDeposits, 2) }} · Show / hide details
+                            K{{ number_format($totalDeposits, 2) }} ·
+                            Previous: {{ number_format($comparisonMetrics['depositCount']['previous']) }} records /
+                            K{{ number_format($comparisonMetrics['totalDeposits']['previous'], 2) }} · Show / hide details
                         </span>
                     </h4>
                     <p class="section-description" style="margin-bottom:0;">
@@ -816,7 +1056,9 @@
                 <h4 class="section-heading">
                     Outflow transaction details
                     <span class="collapse-summary">
-                        {{ number_format($transactions->count()) }} records · Show / hide details
+                        {{ number_format($transactions->count()) }} records ·
+                        Previous: {{ number_format($comparisonMetrics['totalTransactions']['previous']) }} ·
+                        Show / hide details
                     </span>
                 </h4>
                 <i class="fa fa-chevron-down"></i>
