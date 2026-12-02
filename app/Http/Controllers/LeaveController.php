@@ -10,6 +10,7 @@ use Laracasts\Flash\Flash;
 use App\Models\Office;
 use App\Helpers\GeneralHelper;
 use App\Models\Leave;
+use App\Models\User;
 use App\Models\Province;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Http\Request;
@@ -462,6 +463,62 @@ public function myLeavedays(Request $request)
 
         $leave = $query->get();
         return view('leave.declined_leave', compact('leave'));
+    }
+
+    public function showLeaveReport(Request $request)
+    {
+        @set_time_limit(600);
+        $user = Sentinel::getUser();
+
+        $userQuery = User::query()->where(function ($q) {
+            $q->where('status', 'Active')->orWhere('status', 'active');
+        });
+
+        if ($user->inRole(1)) {
+            // Admin sees all
+        } elseif ($user->inRole(6)) {
+            $officeIds = GeneralHelper::officeIdsByProvince($user->office_id ? \App\Models\Office::find($user->office_id)->province_id : null);
+            $userQuery->whereIn('office_id', $officeIds);
+        } elseif ($user->inRole(4) || $user->inRole(3)) {
+            $userQuery->where('office_id', $user->office_id);
+        } else {
+            $userQuery->where('id', $user->id);
+        }
+
+        $users = $userQuery->get();
+
+        $report = $users->map(function ($userModel) {
+            $currentYear = Carbon::now()->year;
+            $startOfYear = Carbon::create($currentYear, 1, 1)->startOfDay();
+            $endOfYear = Carbon::create($currentYear, 12, 31)->endOfDay();
+            $totalDays = 0;
+            foreach (Leave::where('user_id', $userModel->id)->where('status', 'approved')->where(function ($query) use ($startOfYear, $endOfYear) {
+                $query->whereBetween('commencement_date', [$startOfYear, $endOfYear])
+                    ->orWhereBetween('return_date', [$startOfYear, $endOfYear])
+                    ->orWhere(function ($q) use ($startOfYear, $endOfYear) {
+                        $q->where('commencement_date', '<=', $startOfYear)
+                          ->where('return_date', '>=', $endOfYear);
+                    });
+            })->get() as $leave) {
+                $commencementDate = Carbon::parse($leave->commencement_date);
+                $returnDate = Carbon::parse($leave->return_date);
+                for ($date = $commencementDate->copy(); $date->lt($returnDate); $date->addDay()) {
+                    if (!$date->isWeekend() && !$this->isPublicHoliday($date->toDateString())) {
+                        $totalDays++;
+                    }
+                }
+            }
+            return [
+                'user' => $userModel,
+                'days' => $totalDays,
+                'totalDays' => 24,
+                'remainingDays' => 24 - $totalDays,
+            ];
+        })->sortBy(function ($item) {
+            return ($item['user']->first_name . ' ' . $item['user']->last_name);
+        });
+
+        return view('leave.leave_report', compact('report'));
     }
 
 }

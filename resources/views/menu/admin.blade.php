@@ -1035,6 +1035,7 @@ use App\Models\Ticket;
                         </a>
                         <ul class="treeview-menu">
                             <li><a href="{{ route('leave.my_leave_days') }}"><i class="fa fa-circle-o"></i> My Leave Days</a></li>
+                            <li><a href="{{ route('leave.leave_report') }}"><i class="fa fa-circle-o"></i> Leave Report</a></li>
                             @if(Sentinel::hasAccess('reports.client_reports'))
                             <li><a href="{{ route('leave.active_leave') }}">
                                 <i class="fa fa-circle-o"></i> Active Leave

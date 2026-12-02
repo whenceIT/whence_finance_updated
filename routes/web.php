@@ -1776,6 +1776,7 @@ Route::group(['prefix' => 'leave'], function () {
     Route::get('active_leave', 'LeaveController@showActiveLeave')->name('leave.active_leave');
     Route::get('/active_leave/{id}', 'LeaveController@showDetails')->name('leave.show');
     Route::get('declined_leave', 'LeaveController@showDeclinedLeave')->name('leave.declined_leave');
+    Route::get('leave_report', 'LeaveController@showLeaveReport')->name('leave.leave_report');
 });
 
 Route::group(['prefix' => 'ledger'], function () {
