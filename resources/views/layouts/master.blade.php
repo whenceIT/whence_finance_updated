@@ -888,39 +888,183 @@ $isPoa = in_array($user->id, config('role.poa', []));
     <div class="wrapper">
 
         <header class="main-header">
-            <a id="hide-in-mobile-view" href="{{url('/')}}" class="logo"
-                style="display: flex; align-items: center; height: 50px; padding: 0 10px;">
-                <img src="{{ asset('images/w/logo.jpg') }}" alt="Whence Finance Logo"
-                    style="width: 40px; height: 40px; border-radius: 30%; object-fit: cover; margin-right: 10px;">
-                <span style="color: #ffffff; font-weight: bold; font-size: 12px; white-space: nowrap;">Whence
-                    Finance
-                </span>
-            </a>
-            <!-- Mobile Header (visible on small screens ≤767px) -->
-            <div class="mobile-header"
-                style="display: none; justify-content: center; align-items: center; height: 50px; width: 100%; position: relative;">
-                <a href="{{url('/')}}" class="logo"
-                    style="display: flex; align-items: center; height: 50px; padding: 0 10px;">
-                    <img src="{{ asset('images/w/logo.jpg') }}" alt="Whence Finance Logo"
-                        style="width: 40px; height: 40px; border-radius: 30%; object-fit: cover; margin-right: 10px;">
-                    <span style="color: #ffffff; font-weight: bold; font-size: 12px; white-space: nowrap;">Whence
-                        Finance
-                    </span>
-                </a>
-                <!-- Add a Notification  -->
-                <!-- <a href="#" onclick="toggleNotificationDropdown(event); return false;"
-                    style="color: #ffffff; position: absolute; right: 70px; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: rgba(255,255,255,0.1); text-decoration: none; border: none; cursor: pointer;">
-                    <i class="fa fa-bell" style="font-size: 18px;"></i>
-                    <span id="notificationBadge"
-                        style="position: absolute; top: -5px; right: -5px; background: #ff4444; color: white; border-radius: 50%; padding: 2px 6px; font-size: 10px; display: none;">0</span>
-                </a> -->
-                <!-- Tools Menu (visible on mobile) -->
 
-                <a href="#" onclick="toggleUserDropdown(event); return false;"
-                    style="color: #ffffff; position: absolute; right: 20px; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: rgba(255,255,255,0.1); text-decoration: none; border: none; cursor: pointer;">
-                    <i class="fa fa-cog" style="font-size: 18px;"></i>
-                </a>
-            </div>
+<!-- START OF CHRISTMAS DECORATIONS -->
+                     
+<!-- Desktop Header -->
+<a id="hide-in-mobile-view"
+   href="{{ url('/') }}"
+   class="logo whence-christmas-logo">
+
+    <img src="{{ asset('images/w/whence-christmas-logo.png') }}"
+         alt="Whence Finance Christmas Logo">
+
+    <span class="logo-name">Whence Finance</span>
+
+    <span class="logo-snow s1">❄</span>
+    <span class="logo-snow s2">❅</span>
+    <span class="logo-snow s3">❄</span>
+    <span class="logo-snow s4">❅</span>
+    <span class="logo-snow s5">❄</span>
+    <span class="logo-snow s6">❅</span>
+</a>
+
+<!-- Mobile Header -->
+<div class="mobile-header"
+     style="display:none; justify-content:center; align-items:center;
+            height:50px; width:100%; position:relative;">
+
+    <a href="{{ url('/') }}"
+       class="logo whence-christmas-logo">
+
+        <img src="{{ asset('images/w/whence-christmas-logo.png') }}"
+             alt="Whence Finance Christmas Logo">
+
+        <span class="logo-name">Whence Finance</span>
+
+        <span class="logo-snow s1">❄</span>
+        <span class="logo-snow s2">❅</span>
+        <span class="logo-snow s3">❄</span>
+        <span class="logo-snow s4">❅</span>
+        <span class="logo-snow s5">❄</span>
+        <span class="logo-snow s6">❅</span>
+    </a>
+
+    <a href="#" onclick="toggleUserDropdown(event); return false;"
+       style="color:#ffffff; position:absolute; right:20px;
+              display:flex; align-items:center; justify-content:center;
+              width:40px; height:40px; border-radius:8px;
+              background:rgba(255,255,255,0.1);
+              text-decoration:none; border:none; cursor:pointer;">
+
+        <i class="fa fa-cog" style="font-size:18px;"></i>
+    </a>
+</div>
+
+<style>
+    /* Desktop and mobile logo */
+    .whence-christmas-logo {
+        position: relative !important;
+        display: flex !important;
+        align-items: center !important;
+        height: 50px !important;
+        min-height: 50px !important;
+        padding: 0 10px !important;
+        overflow: visible !important;
+        text-decoration: none !important;
+        box-sizing: border-box !important;
+        line-height: normal !important;
+        isolation: isolate;
+    }
+
+    /* Give desktop logo enough room for its text */
+    #hide-in-mobile-view.whence-christmas-logo {
+       width: 200px !important;
+    min-width: 200px !important;
+    justify-content: flex-start !important;
+    }
+
+    /* Larger image without increasing navbar height */
+    .whence-christmas-logo img {
+        width: 68px !important;
+    height: 68px !important;
+        min-width: 62px !important;
+        max-width: none !important;
+        object-fit: contain !important;
+        flex-shrink: 0 !important;
+        margin: 0 9px 0 0 !important;
+        position: relative;
+        z-index: 2;
+        filter: drop-shadow(0 0 4px rgba(255,255,255,.4));
+    }
+
+    /* Keep company name visible */
+    .whence-christmas-logo .logo-name {
+        display: inline-block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        color: #ffffff !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+        position: relative;
+        z-index: 2;
+    }
+
+    /* Snowflakes are decorative only */
+    .whence-christmas-logo .logo-snow {
+        position: absolute;
+        color: white;
+        pointer-events: none;
+        z-index: 3;
+        opacity: 0;
+        animation: logoSnowFall linear infinite;
+    }
+
+    .whence-christmas-logo .s1 { left: 8px; top: -5px; font-size: 15px; animation-duration: 4s; }
+    .whence-christmas-logo .s2 { left: 48px; top: -12px; font-size: 12px; animation-duration: 5s; animation-delay: 1s; }
+    .whence-christmas-logo .s3 { left: 105px; top: -8px; font-size: 16px; animation-duration: 4.5s; animation-delay: 2s; }
+    .whence-christmas-logo .s4 { left: 155px; top: -10px; font-size: 12px; animation-duration: 5.5s; animation-delay: .5s; }
+    .whence-christmas-logo .s5 { left: 205px; top: -5px; font-size: 15px; animation-duration: 4.8s; animation-delay: 1.5s; }
+    .whence-christmas-logo .s6 { left: 230px; top: -10px; font-size: 11px; animation-duration: 5s; animation-delay: 2.5s; }
+
+    @keyframes logoSnowFall {
+        0% {
+            transform: translateY(-5px) rotate(0deg);
+            opacity: 0;
+        }
+        20% { opacity: .9; }
+        80% { opacity: .8; }
+        100% {
+            transform: translateY(65px) rotate(180deg);
+            opacity: 0;
+        }
+    }
+
+    /* Mobile: preserve the original 50px header */
+    @media (max-width: 767px) {
+        .mobile-header {
+            height: 50px !important;
+            min-height: 50px !important;
+            max-height: 50px !important;
+            position: relative !important;
+            overflow: visible !important;
+        }
+
+        .mobile-header .whence-christmas-logo {
+            height: 50px !important;
+            width: auto !important;
+            min-width: 0 !important;
+            padding: 0 5px !important;
+        }
+
+        .mobile-header .whence-christmas-logo img {
+             width: 60px !important;
+    height: 60px !important;
+            min-width: 55px !important;
+            margin-right: 5px !important;
+        }
+
+        .mobile-header .whence-christmas-logo .logo-name {
+            font-size: 12px !important;
+        }
+
+        .mobile-header .logo-snow {
+            font-size: 11px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .whence-christmas-logo .logo-snow {
+            animation: none;
+            opacity: .7;
+        }
+    }
+    
+</style>
+
+<!-- END OF CHRISTMAS DECORATION -->
             <style>
                 /* Desktop header: visible on screens >= 768px */
                 @media (min-width: 768px) {

@@ -1100,6 +1100,17 @@ Route::group(['prefix' => 'setting'], function () {
 
 
 });
+
+
+
+    // Route for Money Movement Dashboard
+Route::group(['prefix' => 'money_movement'], function () {
+    Route::get('dashboard', 'MoneyMovementDashboardController@money_movement_dashboard')
+        ->name('money-movement.dashboard');
+});
+
+
+
 //route for funds
 Route::group(['prefix' => 'fund'], function () {
     Route::get('data', 'FundController@index');
