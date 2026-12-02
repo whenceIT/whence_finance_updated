@@ -467,8 +467,10 @@ public function myLeavedays(Request $request)
 
     public function showLeaveReport(Request $request)
     {
-        @set_time_limit(600);
         $user = Sentinel::getUser();
+        $currentYear = Carbon::now()->year;
+        $startOfYear = Carbon::create($currentYear, 1, 1)->startOfDay();
+        $endOfYear = Carbon::create($currentYear, 12, 31)->endOfDay();
 
         $userQuery = User::query()->where(function ($q) {
             $q->where('status', 'Active')->orWhere('status', 'active');
@@ -485,34 +487,24 @@ public function myLeavedays(Request $request)
             $userQuery->where('id', $user->id);
         }
 
-        $users = $userQuery->get();
-
-        $report = $users->map(function ($userModel) {
-            $currentYear = Carbon::now()->year;
-            $startOfYear = Carbon::create($currentYear, 1, 1)->startOfDay();
-            $endOfYear = Carbon::create($currentYear, 12, 31)->endOfDay();
-            $totalDays = 0;
-            foreach (Leave::where('user_id', $userModel->id)->where('status', 'approved')->where(function ($query) use ($startOfYear, $endOfYear) {
-                $query->whereBetween('commencement_date', [$startOfYear, $endOfYear])
+        $users = $userQuery->withCount(['leave as approved_leave_count' => function ($query) use ($startOfYear, $endOfYear) {
+            $query->where('status', 'approved')->where(function ($q) use ($startOfYear, $endOfYear) {
+                $q->whereBetween('commencement_date', [$startOfYear, $endOfYear])
                     ->orWhereBetween('return_date', [$startOfYear, $endOfYear])
-                    ->orWhere(function ($q) use ($startOfYear, $endOfYear) {
-                        $q->where('commencement_date', '<=', $startOfYear)
+                    ->orWhere(function ($q2) use ($startOfYear, $endOfYear) {
+                        $q2->where('commencement_date', '<=', $startOfYear)
                           ->where('return_date', '>=', $endOfYear);
                     });
-            })->get() as $leave) {
-                $commencementDate = Carbon::parse($leave->commencement_date);
-                $returnDate = Carbon::parse($leave->return_date);
-                for ($date = $commencementDate->copy(); $date->lt($returnDate); $date->addDay()) {
-                    if (!$date->isWeekend() && !$this->isPublicHoliday($date->toDateString())) {
-                        $totalDays++;
-                    }
-                }
-            }
+            });
+        }])->get();
+
+        $report = $users->map(function ($userModel) {
+            $days = (int) $userModel->approved_leave_count;
             return [
                 'user' => $userModel,
-                'days' => $totalDays,
+                'days' => $days,
                 'totalDays' => 24,
-                'remainingDays' => 24 - $totalDays,
+                'remainingDays' => 24 - $days,
             ];
         })->sortBy(function ($item) {
             return ($item['user']->first_name . ' ' . $item['user']->last_name);
