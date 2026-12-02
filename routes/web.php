@@ -22,6 +22,7 @@ use App\Http\Controllers\DeadlineController;
 use App\Http\Controllers\GOAController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PerformanceMetricsController;
+use App\Http\Controllers\WhencePerformanceAwardsController;
 use App\Http\Controllers\InductionController;
 use App\Http\Controllers\LoanReportController;
 use App\Http\Controllers\CourseCategoryController;
@@ -1776,6 +1777,7 @@ Route::group(['prefix' => 'leave'], function () {
     Route::get('active_leave', 'LeaveController@showActiveLeave')->name('leave.active_leave');
     Route::get('/active_leave/{id}', 'LeaveController@showDetails')->name('leave.show');
     Route::get('declined_leave', 'LeaveController@showDeclinedLeave')->name('leave.declined_leave');
+    Route::get('leave_report', 'LeaveController@showLeaveReport')->name('leave.leave_report');
 });
 
 Route::group(['prefix' => 'ledger'], function () {
@@ -1817,8 +1819,17 @@ Route::group(['prefix' => 'performance_metrics'], function () {
     ])->name('performance_metrics.low_performance');
     Route::get('/defaulted', [PerformanceMetricsController::class, 'defaulted'])->name('performance_metrics.defaulted');
 
-       Route::get('/hello/{office}', [CashHealthController::class, 'show'])
-    ->name('cash-health.show');
+    Route::get('/hello/{office}', [CashHealthController::class, 'show'])
+        ->name('cash-health.show');
+});
+
+// Whence Performance Awards
+Route::group(['prefix' => 'whence_performance_awards'], function () {
+    Route::get('/', [WhencePerformanceAwardsController::class, 'index'])->name('whence_performance_awards.index');
+    Route::get('/branch', [WhencePerformanceAwardsController::class, 'bestPerformingBranch'])->name('whence_performance_awards.branch');
+    Route::get('/manager', [WhencePerformanceAwardsController::class, 'bestPerformingManager'])->name('whence_performance_awards.manager');
+    Route::get('/loan-officer', [WhencePerformanceAwardsController::class, 'bestPerformingLoanOfficer'])->name('whence_performance_awards.loan_officer');
+    Route::get('/recovery-rep', [WhencePerformanceAwardsController::class, 'bestPerformingRecoveryRepresentative'])->name('whence_performance_awards.recovery_rep');
 });
 
 //resignation routes

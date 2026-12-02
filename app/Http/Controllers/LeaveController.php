@@ -10,6 +10,7 @@ use Laracasts\Flash\Flash;
 use App\Models\Office;
 use App\Helpers\GeneralHelper;
 use App\Models\Leave;
+use App\Models\User;
 use App\Models\Province;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Http\Request;
@@ -462,6 +463,54 @@ public function myLeavedays(Request $request)
 
         $leave = $query->get();
         return view('leave.declined_leave', compact('leave'));
+    }
+
+    public function showLeaveReport(Request $request)
+    {
+        $user = Sentinel::getUser();
+        $currentYear = Carbon::now()->year;
+        $startOfYear = Carbon::create($currentYear, 1, 1)->startOfDay();
+        $endOfYear = Carbon::create($currentYear, 12, 31)->endOfDay();
+
+        $userQuery = User::query()->where(function ($q) {
+            $q->where('status', 'Active')->orWhere('status', 'active');
+        });
+
+        if ($user->inRole(1)) {
+            // Admin sees all
+        } elseif ($user->inRole(6)) {
+            $officeIds = GeneralHelper::officeIdsByProvince($user->office_id ? \App\Models\Office::find($user->office_id)->province_id : null);
+            $userQuery->whereIn('office_id', $officeIds);
+        } elseif ($user->inRole(4) || $user->inRole(3)) {
+            $userQuery->where('office_id', $user->office_id);
+        } else {
+            $userQuery->where('id', $user->id);
+        }
+
+        $users = $userQuery->withCount(['leave as approved_leave_count' => function ($query) use ($startOfYear, $endOfYear) {
+            $query->where('status', 'approved')->where(function ($q) use ($startOfYear, $endOfYear) {
+                $q->whereBetween('commencement_date', [$startOfYear, $endOfYear])
+                    ->orWhereBetween('return_date', [$startOfYear, $endOfYear])
+                    ->orWhere(function ($q2) use ($startOfYear, $endOfYear) {
+                        $q2->where('commencement_date', '<=', $startOfYear)
+                          ->where('return_date', '>=', $endOfYear);
+                    });
+            });
+        }])->get();
+
+        $report = $users->map(function ($userModel) {
+            $days = (int) $userModel->approved_leave_count;
+            return [
+                'user' => $userModel,
+                'days' => $days,
+                'totalDays' => 24,
+                'remainingDays' => 24 - $days,
+            ];
+        })->sortBy(function ($item) {
+            return ($item['user']->first_name . ' ' . $item['user']->last_name);
+        });
+
+        return view('leave.leave_report', compact('report'));
     }
 
 }
