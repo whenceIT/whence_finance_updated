@@ -97,6 +97,49 @@ use App\Models\Ticket;
 	        </li>
 
 
+            @if(Sentinel::getUser() && Sentinel::getUser()->roles()->where('roles.id', 1)->exists())
+
+    <li class="treeview @if(Request::is('expense-prototype*')) active menu-open @endif">
+        <a href="#">
+            <i class="fa fa-money"></i>
+            <span>Expenses</span>
+            <span class="pull-right-container">
+                <i class="fa fa-angle-left pull-right"></i>
+            </span>
+        </a>
+
+        <ul class="treeview-menu">
+
+            {{-- Expense Dashboard --}}
+            <li class="@if(Request::is('expense-prototype/dashboard')) active @endif">
+                <a href="{{ url('/expense-prototype/dashboard') }}">
+                    <i class="fa fa-circle-o"></i>
+                    Dashboard
+                </a>
+            </li>
+
+            {{-- All Transactions --}}
+            <li class="@if(Request::is('expense-prototype') || Request::is('expense-prototype/')) active @endif">
+                <a href="{{ url('/expense-prototype') }}">
+                    <i class="fa fa-circle-o"></i>
+                    All Transactions
+                </a>
+            </li>
+
+            {{-- Record Transaction --}}
+            <li class="@if(Request::is('expense-prototype/create')) active @endif">
+                <a href="{{ url('/expense-prototype/create') }}">
+                    <i class="fa fa-circle-o"></i>
+                    Record Transaction
+                </a>
+            </li>
+
+        </ul>
+    </li>
+
+@endif
+
+
 {{-- ====================================================== --}}
 {{-- WAGE BILL SECTION - ROLE ID 1 ONLY                    --}}
 {{-- ====================================================== --}}

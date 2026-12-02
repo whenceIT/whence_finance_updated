@@ -1882,6 +1882,21 @@ Route::group(['prefix' => 'survey'], function () {
     Route::get('responses/{id}', [StaffSurveyController::class, 'showUserSurvey'])->name('survey.show_response');
 });
 
+
+Route::group([
+    'prefix' => 'expense-prototype',
+    'as' => 'expense.prototype.',
+    'middleware' => ['sentinel']
+], function () {
+    Route::get('/', 'ExpensePrototypeController@dashboard')->name('dashboard');
+    Route::get('/transactions', 'ExpensePrototypeController@index')->name('index');
+    Route::get('/create', 'ExpensePrototypeController@create')->name('create');
+    Route::post('/store', 'ExpensePrototypeController@store')->name('store');
+    Route::get('/{id}', 'ExpensePrototypeController@show')->name('show');
+    Route::post('/{id}/reconciliation', 'ExpensePrototypeController@markReconciled')->name('reconciliation');
+});
+
+
 //route for expenses
 Route::group(['prefix' => 'expense'], function () {
     Route::get('dashboard','ExpenseController@dashboard');
