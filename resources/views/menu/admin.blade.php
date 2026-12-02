@@ -112,7 +112,7 @@ use App\Models\Ticket;
 
             {{-- Expense Dashboard --}}
             <li class="@if(Request::is('expense-prototype/dashboard')) active @endif">
-                <a href="{{ url('/expense-prototype/dashboard') }}">
+                <a href="{{ url('/expense-prototype') }}">
                     <i class="fa fa-circle-o"></i>
                     Dashboard
                 </a>
@@ -120,7 +120,7 @@ use App\Models\Ticket;
 
             {{-- All Transactions --}}
             <li class="@if(Request::is('expense-prototype') || Request::is('expense-prototype/')) active @endif">
-                <a href="{{ url('/expense-prototype') }}">
+                <a href="{{ url('/expense-prototype/transactions') }}">
                     <i class="fa fa-circle-o"></i>
                     All Transactions
                 </a>
@@ -1078,7 +1078,6 @@ use App\Models\Ticket;
                         </a>
                         <ul class="treeview-menu">
                             <li><a href="{{ route('leave.my_leave_days') }}"><i class="fa fa-circle-o"></i> My Leave Days</a></li>
-                            <li><a href="{{ route('leave.leave_report') }}"><i class="fa fa-circle-o"></i> Leave Report</a></li>
                             @if(Sentinel::hasAccess('reports.client_reports'))
                             <li><a href="{{ route('leave.active_leave') }}">
                                 <i class="fa fa-circle-o"></i> Active Leave
