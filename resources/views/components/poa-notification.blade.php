@@ -16,7 +16,7 @@
         <strong class="poa-nb-title">
             <span class="poa-nb-count" id="poaNotificationCount">0</span> pending loan transfers
         </strong>
-        <span class="poa-nb-sub">Power of Attorney &middot; needs your approval</span>
+        <span class="poa-nb-sub">Loan transfers from managers &middot; need your approval</span>
     </div>
 
     <a href="{{ url('loan/pending_loan_transfers') }}" class="poa-nb-btn" id="poaNotificationLink">

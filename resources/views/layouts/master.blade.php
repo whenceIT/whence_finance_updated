@@ -2438,9 +2438,6 @@ $isPoa = in_array($user->id, config('role.poa', []));
         @include('components.cash-audit-wizard', ['isPreview' => false])
     @endif
 
-    {{-- Clean up disbursed loans with zero balance --}}
-
-
     <div id="top-line-loader" style="position:fixed;top:0;left:0;height:3px;width:0;background:#3498db;z-index:99999;transition:width .3s;"></div>
     <script>
     (function(){
