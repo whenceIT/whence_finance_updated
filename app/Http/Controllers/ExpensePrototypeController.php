@@ -93,6 +93,19 @@ class ExpensePrototypeController extends Controller
             ];
         })->sortByDesc('total');
 
+        // Group descriptions case-insensitively and ignore repeated whitespace.
+        // The original description is retained for display.
+        $descriptionTotals = $expenses->groupBy(function ($item) {
+            $description = trim(preg_replace('/\\s+/', ' ', (string) $item->name));
+            return mb_strtolower($description !== '' ? $description : 'No description provided');
+        })->map(function ($items) {
+            return [
+                'label' => trim(preg_replace('/\\s+/', ' ', (string) $items->first()->name)) ?: 'No description provided',
+                'count' => $items->count(),
+                'total' => $items->sum('amount'),
+            ];
+        })->sortByDesc('total')->take(8);
+
         $branchTotals = $expenses->groupBy(function ($item) {
             return optional($item->office)->name ?: 'Unknown branch';
         })->map(function ($items) {
@@ -105,7 +118,7 @@ class ExpensePrototypeController extends Controller
 
         return view('expense_prototype.dashboard', compact(
             'expenses', 'total', 'count', 'average', 'categoryTotals',
-            'branchTotals', 'unreconciled', 'start', 'end'
+            'descriptionTotals', 'branchTotals', 'unreconciled', 'start', 'end'
         ));
     }
 

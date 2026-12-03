@@ -190,6 +190,34 @@
 
     <div class="ep-panel">
         <div class="ep-panel-head">
+            <div>
+                <h3>Top spending descriptions</h3>
+                <p>See which goods, services and activities account for the most recorded spending</p>
+            </div>
+            <i class="fa fa-search" style="color:#8b99aa;font-size:17px"></i>
+        </div>
+        <div class="ep-panel-body">
+            @forelse($descriptionTotals as $descriptionKey => $row)
+                @php $descriptionShare = $total > 0 ? min(100, max(0, ($row['total'] / $total) * 100)) : 0; @endphp
+                <div class="ep-chart-row">
+                    <div class="ep-chart-meta">
+                        <span class="ep-chart-name">{{ $row['label'] }}</span>
+                        <span class="ep-chart-amount">K{{ number_format($row['total'], 2) }}</span>
+                    </div>
+                    <div class="ep-track"><div class="ep-fill" style="width: {{ $descriptionShare }}%"></div></div>
+                    <div class="ep-chart-foot">
+                        <span>{{ number_format($row['count']) }} {{ (int) $row['count'] === 1 ? 'transaction' : 'transactions' }}</span>
+                        <span>{{ number_format($descriptionShare, 1) }}% of total</span>
+                    </div>
+                </div>
+            @empty
+                <div class="ep-empty"><i class="fa fa-search"></i>No transaction descriptions to analyse for this period.</div>
+            @endforelse
+        </div>
+    </div>
+
+    <div class="ep-panel">
+        <div class="ep-panel-head">
             <div><h3>Recent transactions</h3><p>The latest records captured in the selected reporting period</p></div>
             <span style="color:#7b8794;font-size:11px"><i class="fa fa-clock-o"></i> Latest 10 records</span>
         </div>
