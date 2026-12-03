@@ -1905,6 +1905,7 @@ Route::group([
     Route::post('/store', 'ExpensePrototypeController@store')->name('store');
     Route::get('/{id}', 'ExpensePrototypeController@show')->name('show');
     Route::post('/{id}/reconciliation', 'ExpensePrototypeController@markReconciled')->name('reconciliation');
+    Route::get('branch/{officeId}', 'ExpensePrototypeController@branch')->name('branch');
 });
 
 

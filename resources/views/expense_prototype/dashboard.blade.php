@@ -170,15 +170,19 @@
                     <i class="fa fa-building-o" style="color:#8b99aa;font-size:17px"></i>
                 </div>
                 <div class="ep-panel-body">
-                    @php $highestBranchSpend = collect($branchTotals)->max(); @endphp
-                    @forelse($branchTotals as $branch => $amount)
-                        @php $branchShare = $highestBranchSpend > 0 ? min(100, max(0, ($amount / $highestBranchSpend) * 100)) : 0; @endphp
+                    @php $highestBranchSpend = collect($branchAnalytics)->max('total'); @endphp
+                    @forelse($branchAnalytics as $branch)
+                        @php $branchShare = $highestBranchSpend > 0 ? min(100, max(0, ($branch['total'] / $highestBranchSpend) * 100)) : 0; @endphp
                         <div class="ep-chart-row">
                             <div class="ep-chart-meta">
-                                <span class="ep-chart-name">{{ $branch }}</span>
-                                <span class="ep-chart-amount">K{{ number_format($amount, 2) }}</span>
+                                <a class="ep-chart-name ep-link" href="{{ route('expense.prototype.branch', ['officeId' => $branch['office_id'], 'start_date' => $start, 'end_date' => $end]) }}">{{ $branch['name'] }} <i class="fa fa-external-link"></i></a>
+                                <span class="ep-chart-amount">K{{ number_format($branch['total'], 2) }}</span>
                             </div>
                             <div class="ep-track"><div class="ep-fill ep-fill-blue" style="width: {{ $branchShare }}%"></div></div>
+                            <div class="ep-chart-foot">
+                                <span>{{ number_format($branch['count']) }} {{ (int) $branch['count'] === 1 ? 'transaction' : 'transactions' }}</span>
+                                <a class="ep-link" href="{{ route('expense.prototype.branch', ['officeId' => $branch['office_id'], 'start_date' => $start, 'end_date' => $end]) }}">View branch details <i class="fa fa-angle-right"></i></a>
+                            </div>
                         </div>
                     @empty
                         <div class="ep-empty"><i class="fa fa-building-o"></i>No branch spending data is available for this period.</div>
