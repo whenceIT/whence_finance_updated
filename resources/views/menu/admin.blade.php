@@ -2301,6 +2301,87 @@ use App\Models\Ticket;
                             </li>
                     </ul>
                 </li>
+
+
+
+
+
+{{-- BUSINESS DEVELOPMENT MODULE --}}
+
+@php
+    $bdRoles = array_filter([
+        (int) $role,
+        (int) $other_role
+    ]);
+
+    $canAccessBusinessDevelopment = count(
+        array_intersect($bdRoles, [1, 3, 4, 6, 12])
+    ) > 0;
+@endphp
+
+@if($canAccessBusinessDevelopment)
+
+<li class="treeview
+    @if(Request::is('business-development*'))
+        active menu-open
+    @endif">
+
+    <a href="#">
+        <i class="fa fa-line-chart"></i>
+        <span>Business Development</span>
+
+        <span class="pull-right-container">
+            <i class="fa fa-angle-left pull-right"></i>
+        </span>
+    </a>
+
+    <ul class="treeview-menu">
+
+        {{-- Dashboard --}}
+        <li class="{{ Request::is('business-development') ? 'active' : '' }}">
+            <a href="{{ route('business-development.index') }}">
+                <i class="fa fa-dashboard"></i>
+                Dashboard
+            </a>
+        </li>
+
+        {{-- Prospective Clients --}}
+        <li class="{{ Request::is('business-development/prospects') ? 'active' : '' }}">
+            <a href="{{ route('business-development.prospects.index') }}">
+                <i class="fa fa-users"></i>
+                Prospective Clients
+            </a>
+        </li>
+
+        {{-- Prospect Assignments --}}
+        <li class="{{ Request::is('business-development/prospects/assignments') ? 'active' : '' }}">
+            <a href="{{ route('business-development.prospects.assignments') }}">
+                <i class="fa fa-user-plus"></i>
+                Prospect Assignments
+            </a>
+        </li>
+
+        {{-- Follow-up Management --}}
+        <li class="{{ Request::is('business-development/follow-ups*') ? 'active' : '' }}">
+            <a href="{{ route('business-development.follow-ups.index') }}">
+                <i class="fa fa-calendar-check-o"></i>
+                Follow-up Management
+            </a>
+        </li>
+
+        {{-- Company Intelligence --}}
+        <li class="{{ Request::is('business-development/companies*') ? 'active' : '' }}">
+            <a href="{{ route('business-development.companies.index') }}">
+                <i class="fa fa-building"></i>
+                Company Intelligence
+            </a>
+        </li>
+
+    </ul>
+</li>
+
+@endif
+
             </ul>
             @endif
             
