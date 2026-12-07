@@ -133,6 +133,20 @@
                     </div>
                 </div>
 
+                <div class="bento-card small outline-card late-approvals-card"
+                     style="border-color:#e67e22;background:linear-gradient(135deg,#fef5e7 0%,#fdfbf6 100%);cursor:pointer;"
+                     data-toggle="modal" data-target="#lateApprovalsModal">
+                    <div class="card-top">
+                        <div class="icon-wrap icon-wrap-light"><i class="fa fa-exclamation-triangle" style="color:#e67e22;"></i></div>
+                        <span class="badge-pill" id="lateApprovalsBadge" style="background:#fdebd0;color:#e67e22;display:none;">Locked</span>
+                    </div>
+                    <div class="card-bottom">
+                        <div class="title" style="color:#555;">Late Approvals</div>
+                        <div class="value" style="color:#222;" id="lateApprovalsCount">—</div>
+                        <div style="font-size:11px;color:#aaa;margin-top:2px;" id="lateApprovalsPenalty">Total: K0.00</div>
+                    </div>
+                </div>
+
             </div>
 
             <div class="section-divider">
@@ -195,10 +209,38 @@
                                     <div class="countdown-unit"><span class="countdown-days">--</span><small>days</small></div>
                                     <div class="countdown-unit"><span class="countdown-hours">--</span><small>hrs</small></div>
                                     <div class="countdown-unit"><span class="countdown-mins">--</span><small>min</small></div>
-                                </div>
+        </div>
+    </div>
 </div>
 
+<!-- Late Approvals Modal -->
+<div class="modal fade" id="lateApprovalsModal" tabindex="-1" role="dialog" aria-labelledby="lateApprovalsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background:linear-gradient(135deg,#e67e22 0%,#d35400 100%);color:#fff;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color:#fff;opacity:0.8;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title" id="lateApprovalsModalLabel">
+                    <i class="fa fa-exclamation-triangle me-2"></i>Late Approvals — Locked Branches
+                </h4>
+            </div>
+            <div class="modal-body" style="max-height:70vh;overflow-y:auto;padding-right:8px;">
+                <div id="lateApprovalsContent">
+                    <div class="text-center text-muted py-5">
+                        <i class="fa fa-spinner fa-spin fa-2x mb-3"></i>
+                        <p>Loading late approvals data...</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span class="text-muted small" id="lateApprovalsSummary"></span>
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+            </div>
+        </div>
     </div>
+</div>
+
 </div>
 
 <!-- Blocking History Modal -->
@@ -722,6 +764,174 @@
             $('#lateDisbursementsSummary').text(totalLoans + ' loans • K ' + Number(totalAmount).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
         }
 
+        // ── Late Approvals Modal ─────────────────────────────────────────────
+        let lateApprovalsLoaded = false;
+        $('#lateApprovalsModal').on('show.bs.modal', function () {
+            if (lateApprovalsLoaded) return;
+            lateApprovalsLoaded = true;
+            loadLateApprovals();
+        });
+
+        function loadLateApprovals() {
+            $.ajax({
+                url: '{{ route("risk.late-approvals") }}',
+                type: 'GET',
+                success: function(res) {
+                    if (!res.success) {
+                        $('#lateApprovalsContent').html('<div class="ld-empty text-danger">Failed to load late approvals.</div>');
+                        return;
+                    }
+                    renderLateApprovals(res.data);
+                },
+                error: function() {
+                    $('#lateApprovalsContent').html('<div class="ld-empty text-danger">Failed to load late approvals.</div>');
+                }
+            });
+        }
+
+        function renderLateApprovals(data) {
+            const branches = data.branches || [];
+            const summary = data.summary || {};
+            const month = data.month || '';
+
+            // Update card badge and counts
+            const $card = $('.late-approvals-card');
+            if (branches.length > 0) {
+                $card.find('#lateApprovalsBadge').show();
+                $card.find('#lateApprovalsCount').text(branches.length);
+                $card.find('#lateApprovalsPenalty').text('Total Penalty: K ' + Number(summary.total_penalty || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+            } else {
+                $card.find('#lateApprovalsBadge').hide();
+                $card.find('#lateApprovalsCount').text(0);
+                $card.find('#lateApprovalsPenalty').text('Total: K0.00');
+            }
+
+            // Render modal content
+            let html = '';
+
+            if (branches.length === 0) {
+                html = '<div class="ld-empty">No branches currently locked for late approvals.</div>';
+                $('#lateApprovalsContent').html(html);
+                $('#lateApprovalsSummary').text('');
+                return;
+            }
+
+            // Summary analytics bar
+            html += '<div class="ld-analytics-bar" style="margin-bottom:16px;">';
+            html += '  <div class="ld-analytics-card">';
+            html += '    <div class="ld-analytics-label"><i class="fa fa-building"></i>&nbsp;Branches Locked</div>';
+            html += '    <div class="ld-analytics-value" style="color:#e67e22;">' + summary.total_branches_locked + '</div>';
+            html += '  </div>';
+            html += '  <div class="ld-analytics-divider"></div>';
+            html += '  <div class="ld-analytics-card">';
+            html += '    <div class="ld-analytics-label"><i class="fa fa-lock"></i>&nbsp;Total Lockouts</div>';
+            html += '    <div class="ld-analytics-value" style="color:#e74c3c;">' + summary.total_lockouts + '</div>';
+            html += '  </div>';
+            html += '  <div class="ld-analytics-divider"></div>';
+            html += '  <div class="ld-analytics-card">';
+            html += '    <div class="ld-analytics-label"><i class="fa fa-money"></i>&nbsp;Total Penalty</div>';
+            html += '    <div class="ld-analytics-value" style="color:#c0392b;">K ' + Number(summary.total_penalty || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</div>';
+            html += '  </div>';
+            html += '</div>';
+
+            html += '<table class="ld-table" style="font-size:13px;">';
+            html += '  <thead>';
+            html += '    <tr>';
+            html += '      <th style="width:5%">#</th>';
+            html += '      <th style="width:25%">Branch</th>';
+            html += '      <th style="width:12%;text-align:center;">Lockouts</th>';
+            html += '      <th style="width:18%;text-align:right;">Penalty</th>';
+            html += '      <th style="width:20%">Locked At</th>';
+            html += '      <th style="width:20%">Action</th>';
+            html += '    </tr>';
+            html += '  </thead>';
+            html += '  <tbody>';
+
+            branches.forEach(function(branch, idx) {
+                const lockedAt = branch.locked_at ? new Date(branch.locked_at.replace(' ', 'T')) : null;
+                const lockedAtStr = lockedAt ? lockedAt.toLocaleString('en-GB', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+
+                html += '    <tr>';
+                html += '      <td>' + (idx + 1) + '</td>';
+                html += '      <td>';
+                html += '        <div style="font-weight:600;color:#1f2430;">' + (branch.office_name || 'Unknown') + '</div>';
+                if (branch.office_code) {
+                    html += '        <div style="font-size:11px;color:#697386;">Code: ' + branch.office_code + '</div>';
+                }
+                html += '      </td>';
+                html += '      <td style="text-align:center;">';
+                html += '        <span class="badge" style="background:#fdebd0;color:#e67e22;font-size:11px;padding:4px 8px;border-radius:4px;">' + branch.lockout_count + '</span>';
+                html += '      </td>';
+                html += '      <td style="text-align:right;font-weight:600;color:#c0392b;">K ' + Number(branch.penalty_amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</td>';
+                html += '      <td class="ld-date">' + lockedAtStr + '</td>';
+                html += '      <td>';
+                html += '        <button type="button" class="btn btn-sm btn-success unlock-btn" data-id="' + branch.id + '" data-office="' + (branch.office_name || '').replace(/"/g, '&quot;') + '" style="border-radius:6px;font-weight:600;">';
+                html += '          <i class="fa fa-unlock"></i> Unlock';
+                html += '        </button>';
+                html += '      </td>';
+                html += '    </tr>';
+            });
+
+            html += '  </tbody>';
+            html += '</table>';
+
+            $('#lateApprovalsContent').html(html);
+            $('#lateApprovalsSummary').text(summary.total_branches_locked + ' branches • ' + summary.total_lockouts + ' lockouts • K ' + Number(summary.total_penalty || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+
+            // Bind unlock buttons
+            $('.unlock-btn').off('click').on('click', function() {
+                const $btn = $(this);
+                const id = $btn.data('id');
+                const office = $btn.data('office');
+
+                if (!confirm('Unlock ' + office + ' from late approval lockout? This will remove the penalty lock.')) {
+                    return;
+                }
+
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Unlocking...');
+
+                $.ajax({
+                    url: '{{ route("risk.late-approvals.unlock", ["id" => "__ID__"]) }}'.replace('__ID__', id),
+                    type: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    success: function(res) {
+                        if (res.success) {
+                            $btn.closest('tr').fadeOut(300, function() {
+                                $(this).remove();
+                                // Update summary
+                                const remaining = $('#lateApprovalsContent tbody tr').length;
+                                if (remaining === 0) {
+                                    $('#lateApprovalsContent').html('<div class="ld-empty">No branches currently locked for late approvals.</div>');
+                                }
+                                // Reset frontend flags so branch manager can be warned/locked again if needed
+                                if (typeof window.resetLateApprovalFlags === 'function') {
+                                    window.resetLateApprovalFlags();
+                                }
+                                // Refresh card counts
+                                loadLateApprovals();
+                            });
+                        } else {
+                            alert('Failed to unlock: ' + (res.message || 'Unknown error'));
+                            $btn.prop('disabled', false).html('<i class="fa fa-unlock"></i> Unlock');
+                        }
+                    },
+                    error: function(xhr) {
+                        let msg = 'Request failed';
+                        try { msg = xhr.responseJSON?.message || msg; } catch(e) {}
+                        alert('Error: ' + msg);
+                        $btn.prop('disabled', false).html('<i class="fa fa-unlock"></i> Unlock');
+                    }
+                });
+            });
+        }
+
+        // Load initial card data on page load
+        $(document).ready(function() {
+            loadLateApprovals();
+        });
+
         // ── Blocking History Modal ────────────────────────────────────────
         let blockingHistoryLoaded = false;
         $('#blockingHistoryModal').on('show.bs.modal', function () {
@@ -1046,6 +1256,68 @@
         font-size: 26px;
         font-weight: 700;
         line-height: 1.1;
+    }
+
+    /* ── Late Approvals Modal ──────────────────────────────────────────── */
+    .la-modal-body { max-height: 70vh; overflow-y: auto; padding-right: 8px; }
+    .la-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .la-table th, .la-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eef0f3; }
+    .la-table th { color: #697386; font-weight: 600; font-size: 11px; text-transform: uppercase; background: #fafbfc; }
+    .la-table tr:hover td { background: #fdfbf6; }
+    .la-office { font-weight: 600; color: #1f2430; }
+    .la-code { color: #697386; font-size: 11px; }
+    .la-lockouts { text-align: center; }
+    .la-penalty { text-align: right; font-weight: 600; color: #c0392b; }
+    .la-locked { color: #697386; white-space: nowrap; font-size: 12px; }
+    .la-btn { border-radius: 6px; font-weight: 600; }
+    .la-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .la-analytics-bar {
+        display: flex;
+        align-items: stretch;
+        gap: 0;
+        background: linear-gradient(135deg, #fef5e7, #fdfbf6);
+        border: 1px solid #f5a623;
+        border-radius: 10px;
+        margin-bottom: 16px;
+        overflow: hidden;
+    }
+    .la-analytics-card {
+        flex: 1;
+        padding: 14px 20px;
+    }
+    .la-analytics-divider {
+        width: 1px;
+        background: #f5a623;
+        opacity: 0.35;
+        margin: 10px 0;
+    }
+    .la-analytics-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #b5750a;
+        margin-bottom: 4px;
+    }
+    .la-analytics-value {
+        font-size: 26px;
+        font-weight: 800;
+        color: #1f2430;
+        line-height: 1.1;
+    }
+    .la-analytics-sub {
+        font-size: 11px;
+        color: #8a8fa3;
+        margin-top: 2px;
+    }
+    .la-empty { text-align: center; color: #8a8fa3; padding: 30px; font-size: 13px; }
+    .badge-pill {
+        font-size: 10px;
+        background: rgba(255, 255, 255, 0.2);
+        color: #fff;
+        border-radius: 999px;
+        padding: 3px 8px;
+        font-weight: 600;
     }
 
     .section-divider {
