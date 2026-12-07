@@ -2,15 +2,158 @@
 
 namespace App\Services;
 
+use App\Models\BranchLockout;
 use App\Models\Deposit;
 use App\Models\Blockage;
+use App\Models\LoanTransactionUnapproved;
+use App\Models\LoanTransactionsPending;
+use App\Models\WaiverTransactionUnapproved;
+use App\Models\ChargeTransactionUnapproved;
+use App\Models\LoanTopUp;
+use App\Models\ClientAppLoanApplications;
+use App\Models\ClientAppReloansPending;
+use App\Models\Client;
+use App\Models\Office;
 use Cartalyst\Sentinel\Laravel\Facades\Sentinel;
+use Illuminate\Support\Facades\DB;
 
 class LockService
 {
     public function fire_building_functions()
     {
         // placeholder for building-related functions
+    }
+
+    public function late_approval_monitor()
+    {
+        $user = Sentinel::getUser();
+        
+        if (!$user) {
+            return [
+                'has_pending' => false,
+                'pending_pages' => [],
+                'message' => 'User not authenticated'
+            ];
+        }
+
+        $officeId = $user->office_id ?? null;
+        $role = $user->roles->first();
+        $roleId = $role ? $role->id : null;
+        
+        $userRole = \App\Models\UserRole::where('user_id', $user->id)->first();
+        $roleIdFromUserRole = $userRole ? $userRole->role_id : null;
+
+        if (!$officeId || ($roleIdFromUserRole != '4' && $roleId != '4')) {
+            return [
+                'has_pending' => false,
+                'pending_pages' => [],
+                'message' => 'Not a branch manager or no office assigned'
+            ];
+        }
+
+        $pendingPages = [];
+
+        $transactionApprovals = LoanTransactionUnapproved::where('office_id', $officeId)->count();
+        if ($transactionApprovals > 0) {
+            $pendingPages[] = [
+                'name' => 'Transaction Approvals',
+                'url' => '/loan/transaction_approvals',
+                'count' => $transactionApprovals
+            ];
+        }
+
+        $topUpApprovals = LoanTopUp::where('status', 'pending')->where('office_id', $officeId)->count();
+        if ($topUpApprovals > 0) {
+            $pendingPages[] = [
+                'name' => 'Top Up Approvals',
+                'url' => '/advance/top_up_approvals',
+                'count' => $topUpApprovals
+            ];
+        }
+
+        $pendingClientApps = ClientAppLoanApplications::where('status', 'pending')->where('branch', $officeId)->count();
+        if ($pendingClientApps > 0) {
+            $pendingPages[] = [
+                'name' => 'Client App Loan Applications',
+                'url' => '/loan/pending_client_app_applications',
+                'count' => $pendingClientApps
+            ];
+        }
+
+        $managersPending = \App\Models\Loan::whereIn('status', ['pending', 'approved'])
+            ->where('office_id', $officeId)
+            ->where('loan_product_id', 2)
+            ->count();
+        if ($managersPending > 0) {
+            $pendingPages[] = [
+                'name' => 'Managers Pending Approval',
+                'url' => '/loan/managers_pending_approval',
+                'count' => $managersPending
+            ];
+        }
+
+        $pendingClientAppReloans = ClientAppReloansPending::where('office_id', $officeId)->count();
+        if ($pendingClientAppReloans > 0) {
+            $pendingPages[] = [
+                'name' => 'Pending Client App Reloans',
+                'url' => '/loan/pending_client_app_reloans',
+                'count' => $pendingClientAppReloans
+            ];
+        }
+
+        $reloanApprovals = LoanTransactionsPending::where('office_id', $officeId)->count();
+        if ($reloanApprovals > 0) {
+            $pendingPages[] = [
+                'name' => 'Relowan Approvals',
+                'url' => '/loan/reloan_approvals',
+                'count' => $reloanApprovals
+            ];
+        }
+
+        $waiverApprovals = WaiverTransactionUnapproved::where('status', 'pending')->where('office_id', $officeId)->count();
+        if ($waiverApprovals > 0) {
+            $pendingPages[] = [
+                'name' => 'Waiver Approvals',
+                'url' => '/loan/waiver_approvals',
+                'count' => $waiverApprovals
+            ];
+        }
+
+        $chargeApprovals = ChargeTransactionUnapproved::where('status', 'pending')->where('office_id', $officeId)->count();
+        if ($chargeApprovals > 0) {
+            $pendingPages[] = [
+                'name' => 'Charge Approvals',
+                'url' => '/loan/charge_approvals',
+                'count' => $chargeApprovals
+            ];
+        }
+
+        $pendingClients = Client::where('status', 'pending')->where('office_id', $officeId)->count();
+        if ($pendingClients > 0) {
+            $pendingPages[] = [
+                'name' => 'Clients Pending Approval',
+                'url' => '/client/managers_pending_approval',
+                'count' => $pendingClients
+            ];
+        }
+
+        // Check for active lockout in database
+        $month = now()->format('Y-m');
+        $activeLockout = BranchLockout::where('office_id', $officeId)
+            ->where('month', $month)
+            ->whereNotNull('locked_at')
+            ->first();
+
+        return [
+            'has_pending' => count($pendingPages) > 0,
+            'pending_pages' => $pendingPages,
+            'total_count' => array_sum(array_column($pendingPages, 'count')),
+            'office_id' => $officeId,
+            'is_locked' => $activeLockout !== null,
+            'lockout_id' => $activeLockout?->id,
+            'lockout_count' => $activeLockout?->lockout_count ?? 0,
+            'penalty_amount' => $activeLockout?->penalty_amount ?? 0,
+        ];
     }
 
     public function lock_deposits($selectedMonth = null)
@@ -119,5 +262,134 @@ class LockService
         }
 
         return true;
+    }
+
+    public function recordLockout($officeId)
+    {
+        $month = now()->format('Y-m');
+        
+        $lockout = BranchLockout::where('office_id', $officeId)
+            ->where('month', $month)
+            ->first();
+
+        if (!$lockout) {
+            $lockout = BranchLockout::create([
+                'office_id' => $officeId,
+                'month' => $month,
+                'lockout_count' => 0,
+                'penalty_amount' => 0,
+            ]);
+        }
+
+        // Only increment lockout_count if never locked before (locked_at is null)
+        // This prevents double-counting on page refresh during same lock session
+        if ($lockout->locked_at === null) {
+            $newCount = $lockout->lockout_count + 1;
+            $penalty = $lockout->getPenaltyForCount($newCount);
+            
+            $lockout->update([
+                'lockout_count' => $newCount,
+                'penalty_amount' => $penalty,
+                'locked_at' => now(),
+                'unlocked_at' => null,
+                'unlocked_by' => null,
+            ]);
+        }
+
+        return $lockout->fresh();
+    }
+
+    public function unlockBranch($lockoutId, $unlockedBy)
+    {
+        $lockout = BranchLockout::find($lockoutId);
+        
+        if (!$lockout) {
+            return false;
+        }
+
+        $lockout->update([
+            'locked_at' => null,
+            'unlocked_at' => now(),
+            'unlocked_by' => $unlockedBy,
+        ]);
+
+        return $lockout->fresh();
+    }
+
+    public function getLateApprovalsForRiskDashboard()
+    {
+        $month = now()->format('Y-m');
+        
+        $lockouts = BranchLockout::with(['office', 'unlockedBy'])
+            ->where('month', $month)
+            ->whereNotNull('locked_at')
+            ->whereNull('unlocked_at')
+            ->orderBy('locked_at', 'desc')
+            ->get();
+
+        $data = $lockouts->map(function ($lockout) {
+            $office = $lockout->office;
+            return [
+                'id' => $lockout->id,
+                'office_id' => $lockout->office_id,
+                'office_name' => $office ? $office->name : 'Unknown',
+                'office_code' => $office ? $office->code : '',
+                'lockout_count' => $lockout->lockout_count,
+                'penalty_amount' => (float) $lockout->penalty_amount,
+                'locked_at' => $lockout->locked_at ? $lockout->locked_at->format('Y-m-d H:i:s') : null,
+                'unlocked_at' => $lockout->unlocked_at ? $lockout->unlocked_at->format('Y-m-d H:i:s') : null,
+                'unlocked_by_name' => $lockout->unlockedBy ? $lockout->unlockedBy->name : null,
+            ];
+        });
+
+        $totalPenalty = $data->sum('penalty_amount');
+        $totalLockouts = $data->sum('lockout_count');
+
+        return [
+            'success' => true,
+            'data' => [
+                'branches' => $data,
+                'summary' => [
+                    'total_branches_locked' => $data->count(),
+                    'total_lockouts' => $totalLockouts,
+                    'total_penalty' => $totalPenalty,
+                ],
+                'month' => $month,
+            ],
+        ];
+    }
+
+    public function getLateApprovalsHistory($month = null)
+    {
+        $month = $month ?? now()->format('Y-m');
+        
+        $lockouts = BranchLockout::with(['office', 'unlockedBy'])
+            ->where('month', $month)
+            ->orderBy('locked_at', 'desc')
+            ->get();
+
+        $data = $lockouts->map(function ($lockout) {
+            $office = $lockout->office;
+            return [
+                'id' => $lockout->id,
+                'office_id' => $lockout->office_id,
+                'office_name' => $office ? $office->name : 'Unknown',
+                'office_code' => $office ? $office->code : '',
+                'lockout_count' => $lockout->lockout_count,
+                'penalty_amount' => (float) $lockout->penalty_amount,
+                'locked_at' => $lockout->locked_at ? $lockout->locked_at->format('Y-m-d H:i:s') : null,
+                'unlocked_at' => $lockout->unlocked_at ? $lockout->unlocked_at->format('Y-m-d H:i:s') : null,
+                'unlocked_by_name' => $lockout->unlockedBy ? $lockout->unlockedBy->name : null,
+                'is_locked' => $lockout->isLocked(),
+            ];
+        });
+
+        return [
+            'success' => true,
+            'data' => [
+                'branches' => $data,
+                'month' => $month,
+            ],
+        ];
     }
 }

@@ -13,6 +13,8 @@ use App\Models\Office;
 use App\Models\Loan;
 use App\Models\Blockage;
 use App\Models\OfficeBlockingHistory;
+use App\Models\BranchLockout;
+use App\Services\LockService;
 use Sentinel;
 
 class RiskDashboardController extends Controller
@@ -261,5 +263,55 @@ class RiskDashboardController extends Controller
             'success' => true,
             'data' => $blockages,
         ]);
+    }
+
+    /**
+     * Get currently locked branches for late approvals
+     */
+    public function getLateApprovals(Request $request)
+    {
+        $lockService = app(LockService::class);
+        return response()->json($lockService->getLateApprovalsForRiskDashboard());
+    }
+
+    /**
+     * Unlock a branch from late approval lockout
+     */
+    public function unlockLateApproval(Request $request, $id)
+    {
+        $user = Sentinel::getUser();
+        
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'User not authenticated'
+            ], 401);
+        }
+
+        $lockService = app(LockService::class);
+        $lockout = $lockService->unlockBranch($id, $user->id);
+
+        if (!$lockout) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Lockout not found'
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $lockout,
+            'message' => 'Branch unlocked successfully'
+        ]);
+    }
+
+    /**
+     * Get late approvals history for a specific month
+     */
+    public function getLateApprovalsHistory(Request $request)
+    {
+        $month = $request->get('month');
+        $lockService = app(LockService::class);
+        return response()->json($lockService->getLateApprovalsHistory($month));
     }
 }

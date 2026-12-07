@@ -197,6 +197,53 @@ Route::delete('notifications/{notificationId}', 'NotificationController@delete')
 Route::post('notifications/mark-all-read', 'HomeController@markAllNotificationsRead')->middleware('sentinel');
 Route::post('notifications/{id}/mark-read', 'HomeController@markNotificationRead')->middleware('sentinel');
 Route::get('my-notifications', [NotificationController::class, 'index'])->middleware('sentinel');
+
+// Late Approval Monitoring API (needs web session for Sentinel)
+Route::get('/api/late-approval-monitor', function () {
+    $user = \Cartalyst\Sentinel\Laravel\Facades\Sentinel::getUser();
+    
+    if (!$user) {
+        return response()->json([
+            'success' => false,
+            'message' => 'User not authenticated'
+        ], 401);
+    }
+    
+    $lockService = app(\App\Services\LockService::class);
+    $result = $lockService->late_approval_monitor();
+    return response()->json([
+        'success' => true,
+        'data' => $result
+    ]);
+});
+
+// Record lockout when branch manager hits 18:45 lock
+Route::post('/api/late-approval-record-lockout', function () {
+    $user = \Cartalyst\Sentinel\Laravel\Facades\Sentinel::getUser();
+    
+    if (!$user) {
+        return response()->json([
+            'success' => false,
+            'message' => 'User not authenticated'
+        ], 401);
+    }
+    
+    $officeId = $user->office_id ?? null;
+    if (!$officeId) {
+        return response()->json([
+            'success' => false,
+            'message' => 'No office assigned'
+        ], 400);
+    }
+    
+    $lockService = app(\App\Services\LockService::class);
+    $lockout = $lockService->recordLockout($officeId);
+    
+    return response()->json([
+        'success' => true,
+        'data' => $lockout
+    ]);
+});
 Route::get('dashboard', [UserController::class, 'dashboard']);
 Route::get('cron', 'CronController@index');
 Route::get('test', 'TestController@index');
@@ -790,6 +837,12 @@ Route::group(['prefix' => 'risk'], function () {
     Route::get('dashboard/late-disbursements', [RiskDashboardController::class, 'lateDisbursementsDetail'])->name('risk.dashboard.late-disbursements');
     Route::get('dashboard/blockages-detail', [RiskDashboardController::class, 'blockagesDetail'])->name('risk.dashboard.blockages-detail');
     Route::get('dashboard/blocking-history', [RiskDashboardController::class, 'blockingHistoryDetail'])->name('risk.dashboard.blocking-history');
+    
+    // ── Late Approvals API ──────────────────────────────────────────────────
+    Route::get('late-approvals', [RiskDashboardController::class, 'getLateApprovals'])->name('risk.late-approvals');
+    Route::post('late-approvals/{id}/unlock', [RiskDashboardController::class, 'unlockLateApproval'])->name('risk.late-approvals.unlock');
+    Route::get('late-approvals/history', [RiskDashboardController::class, 'getLateApprovalsHistory'])->name('risk.late-approvals.history');
+
     Route::get('overview', [RiskController::class, 'overview'])->name('risk.overview');
     Route::get('audit-trail', [RiskController::class, 'auditTrail']);
     Route::get('heat-map', [RiskController::class, 'heatMap'])->name('risk.heat-map');

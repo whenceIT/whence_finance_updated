@@ -27,6 +27,8 @@ $isPoa = in_array($user->id, config('role.poa', []));
         window.APP_URL = '{{ config('app.url') }}';
         window.IS_POA = {{ $isPoa ? 'true' : 'false' }};
     </script>
+    
+    <link rel="stylesheet" href="dist/css/adminlte.min.css"></link>
     <script>
         function toggleNotificationDropdown(event) {
             event.preventDefault();
@@ -454,7 +456,6 @@ $isPoa = in_array($user->id, config('role.poa', []));
                 });
         });
     </script>
-    <link rel="stylesheet" href="dist/css/adminlte.min.css"></link>
     <style>
         .ledger-toggle {
             margin: 20px 0 30px;
@@ -732,7 +733,7 @@ $isPoa = in_array($user->id, config('role.poa', []));
             background-color: #f0ad4e !important;
         }
     </style>
-    <!-- Theme style -->
+    
 
     <link href="{{ asset('assets/plugins/bootstrap-wysihtml5/bootstrap3-wysihtml5.min.css') }}" rel="stylesheet"
         type="text/css" />
@@ -778,9 +779,9 @@ $isPoa = in_array($user->id, config('role.poa', []));
     <script src="{{ asset('assets/plugins/bootstrap/js/bootstrap.min.js') }}"></script>
     <script src="{{ asset('assets/plugins/bootstrap-toastr/toastr.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('assets/plugins/datepicker/bootstrap-datepicker.min.js') }}" type="text/javascript"></script>
-    {{--Start Page header level scripts--}}
+   
     @yield('page-header-scripts')
-    {{--End Page level scripts--}}
+   
 </script>
   </head>
 <div class="modal fade" id="announcementModal" role="dialog">
@@ -875,14 +876,14 @@ $isPoa = in_array($user->id, config('role.poa', []));
                       <span style="font-size: 12px;">Logout</span>
                   </a>
               </div>
-          </div>
-      </div>
-   </div><!-- Tools Menu Bottom Sheet -->
-
-
+   </div>
+</div>
+    </div><!-- Tools Menu Bottom Sheet -->
 
 
 @include('components.poa-notification')
+
+@include('components.late-approval-monitor')
 
 <body class="hold-transition sidebar-mini" style="background-color:#000041; color: #000000;">
     <div class="wrapper">
@@ -2404,7 +2405,6 @@ $isPoa = in_array($user->id, config('role.poa', []));
         </script>
     @endif
 
-    <!-- Toggle User Dropdown Script -->
     <script>
         function toggleUserDropdown(event) {
             event.preventDefault();
@@ -2509,7 +2509,8 @@ $isPoa = in_array($user->id, config('role.poa', []));
         });
     </script>
     @endif
-    <!-- Vehicle Custody Approval Check -->
+    
+    
     <script>
     document.addEventListener('DOMContentLoaded', function() {
         @if($user)
@@ -2597,8 +2598,7 @@ $isPoa = in_array($user->id, config('role.poa', []));
         });
     })();
     </script>
-
-    <!-- POA Notification - Fetch pending loan transfers count on page load -->
+    
     <script>
         function fetchPoaNotifications() {
             fetch('/api/poa-notifications')
@@ -2634,14 +2634,11 @@ $isPoa = in_array($user->id, config('role.poa', []));
             overlayEl.classList.remove('active');
             slideupEl.classList.remove('active');
         }
-
-        // Fetch POA notifications on page load (only for POA users)
-        console.log('IS_POA:', window.IS_POA);
+        
         if (window.IS_POA) {
             fetchPoaNotifications();
         }
     </script>
+    
 </body>
-
-
 </html>

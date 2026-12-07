@@ -30,20 +30,20 @@ Whence Performance Awards
     }
 
     .category-icon {
-        font-size: 48px;
+        font-size: 56px;
         margin-bottom: 15px;
         display: block;
     }
 
     .category-title {
-        font-size: 1.25rem;
+        font-size: 1.35rem;
         font-weight: 600;
         color: #333;
         margin-bottom: 10px;
     }
 
     .category-description {
-        font-size: 0.875rem;
+        font-size: 1.05rem;
         color: #666;
         flex-grow: 1;
     }
@@ -52,7 +52,7 @@ Whence Performance Awards
         margin-top: 15px;
         padding: 5px 12px;
         border-radius: 20px;
-        font-size: 0.75rem;
+        font-size: 0.85rem;
         font-weight: 600;
         display: inline-block;
     }
@@ -87,7 +87,7 @@ Whence Performance Awards
     }
 
     .results-title {
-        font-size: 1.5rem;
+        font-size: 1.75rem;
         font-weight: 600;
         color: #333;
     }
@@ -105,7 +105,7 @@ Whence Performance Awards
     }
 
     .filter-group label {
-        font-size: 0.75rem;
+        font-size: 0.85rem;
         font-weight: 600;
         color: #666;
         text-transform: uppercase;
@@ -116,7 +116,7 @@ Whence Performance Awards
         padding: 8px 12px;
         border: 1px solid #ddd;
         border-radius: 6px;
-        font-size: 0.875rem;
+        font-size: 1rem;
     }
 
     .btn-refresh {
@@ -157,7 +157,7 @@ Whence Performance Awards
     .data-table {
         width: 100%;
         border-collapse: collapse;
-        font-size: 0.875rem;
+        font-size: 1rem;
     }
 
     .data-table th {
@@ -254,7 +254,7 @@ Whence Performance Awards
     }
 
     .page-title {
-        font-size: 2rem;
+        font-size: 2.25rem;
         font-weight: 700;
         color: #333;
         margin: 0;
