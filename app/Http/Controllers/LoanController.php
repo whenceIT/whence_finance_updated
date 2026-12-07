@@ -1810,7 +1810,7 @@ public function create()
             return redirect()->back();
         }
 
-        $client_loan = Loan::where('client_id', '=', $client->id)->where('loan_product_id', '=', $loan_product->id)->where('status', '!=', 'closed')->where('status', '!=', 'declined')->first();
+        $client_loan = Loan::where('client_id', '=', $client->id)->where('loan_product_id', '=', $loan_product->id)->where('status', '!=', 'closed')->where('status', '!=', 'declined')->where('status','!=','fraud')->first();
         if ($client_loan) {
             Flash::warning($client->first_name . '  ' . $client->last_name . ' ' . 'already has a loan on' . ' ' . $loan_product->name);
             return redirect()->back();
@@ -1827,6 +1827,23 @@ $amount = $request->query('amount');
             );
         }
     }
+
+
+    public function markFraud($id)
+{
+    $loan = Loan::findOrFail($id);
+
+    if ($loan->status !== 'disbursed') {
+        return redirect()->back()
+            ->with('error', 'Only disbursed loans can be marked as fraud.');
+    }
+
+    $loan->status = 'fraud';
+    $loan->save();
+
+    return redirect()->back()
+        ->with('success', 'Loan successfully marked as fraud.');
+}
 
 
     public function decline_client_application($id)

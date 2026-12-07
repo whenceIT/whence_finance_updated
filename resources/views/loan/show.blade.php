@@ -41,6 +41,9 @@
                 @endif
                 <div class="panel-heading">
  		            <h6 class="panel-title">{{ optional(\App\Helpers\GeneralHelper::loan_product($loan->loan_product_id))->name ?? 'N/A' }}(#{{$loan->id}})
+                        @if($loan->status == 'fraud')
+                            <span class="label label-danger">FRAUD</span>
+                        @endif
                         @if($loan->defaulted == 'yes')
                         <span style="color: red;">(Defaulted)</span>
                         @endif
@@ -1325,7 +1328,7 @@ Verify Code
                     @endif
 
 
-                    @if($loan->status=="disbursed")
+                    @if(in_array($loan->status, ["disbursed", "fraud"]))
                         <div class="row">
                             <div class="col-md-12">
 
@@ -1404,6 +1407,21 @@ Verify Code
                                     <button class="btn btn-primary dropdown-toggle" type="button" data-toggle="dropdown"
                                             aria-expanded="false">More <span class="caret"></span></button>
                                     <ul class="dropdown-menu dropdown-menu-right" role="menu">
+
+                                        @if($loan->status == 'disbursed' && Sentinel::hasAccess('loans.update'))
+                                            <li>
+                                                <form method="POST"
+                                                      action="{{ url('loan/'.$loan->id.'/mark-fraud') }}"
+                                                      onsubmit="return confirm('Are you sure you want to mark this disbursed loan as fraud?');"
+                                                      style="margin: 0;">
+                                                    {{ csrf_field() }}
+                                                    <button type="submit" class="btn btn-link"
+                                                            style="display:block;width:100%;text-align:left;padding:3px 20px;color:#dd4b39;">
+                                                        <i class="fa fa-exclamation-triangle"></i> Mark as Fraud
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        @endif
 
                                         @if(Sentinel::hasAccess('loans.waive_interest'))
                                             <li>

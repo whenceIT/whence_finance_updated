@@ -2380,6 +2380,14 @@ use App\Models\Ticket;
     </ul>
 </li>
 
+{{-- Client Relocations Dashboard --}}
+<li class="{{ Request::is('business-development/relocations*') ? 'active' : '' }}">
+    <a href="{{ route('business-development.relocations.analytics') }}">
+        <i class="fa fa-map-marker"></i>
+        Client Relocations
+    </a>
+</li>
+
 @endif
 
             </ul>
