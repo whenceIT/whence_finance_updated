@@ -278,7 +278,7 @@
 </div>
 
 @if($user && (int) $role === 4)
-<script>
+<!-- <script>
     (function() {
         // Configuration
         const WARNING_TIME = '18:00';  // 6:00 PM - Warning modal
@@ -537,6 +537,6 @@
             }
         });
 
-    })();
+    })(); -->
 </script>
 @endif
