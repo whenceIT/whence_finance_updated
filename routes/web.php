@@ -66,6 +66,7 @@ use App\Http\Controllers\BusinessDevelopment\BusinessDevelopmentController;
 use App\Http\Controllers\BusinessDevelopment\ProspectController;
 use App\Http\Controllers\BusinessDevelopment\CompanyController;
 use App\Http\Controllers\BusinessDevelopment\ExistingClientsController;
+use App\Http\Controllers\BusinessDevelopment\ClientRelocationController;
 
 Route::model('client', 'App\Models\Client');
 Route::model('user', 'App\Models\User');
@@ -431,6 +432,9 @@ Route::group([
     'middleware' => 'sentinel'
 ], function () {
 
+  Route::get('/relocations/analytics', [ClientRelocationController::class, 'analytics'])
+    ->name('business-development.relocations.analytics');
+
     Route::get('/', [BusinessDevelopmentController::class, 'index'])
         ->name('business-development.index');
 
@@ -490,6 +494,20 @@ Route::get('/companies/{id}', [CompanyController::class, 'show'])
     Route::get('/existing-clients', [ExistingClientsController::class, 'index'])
     ->name('business-development.existing-clients.index');
 
+    // Client Relocations
+Route::get('/relocations', [ClientRelocationController::class, 'index'])
+    ->name('business-development.relocations.index');
+
+Route::get('/relocations/create', [ClientRelocationController::class, 'create'])
+    ->name('business-development.relocations.create');
+
+Route::post('/relocations', [ClientRelocationController::class, 'store'])
+    ->name('business-development.relocations.store');
+
+Route::get('/relocations/{id}', [ClientRelocationController::class, 'show'])
+    ->name('business-development.relocations.show');
+
+  
 });
 
 Route::group(['prefix' => 'settings', 'middleware' => 'sentinel'], function () {
@@ -1337,6 +1355,7 @@ Route::post('delete_client_application/{id}', 'LoanController@delete_client_appl
     Route::get('{trans_id}/delete_pending_transaction', 'LoanController@delete_pending_transactions');
     Route::get('{trans_id}/delete_pending_transaction_fp_pp', 'LoanController@delete_pending_transactions_fp_pp');
     Route::get('create', 'LoanController@create');
+    Route::post('{id}/mark-fraud', 'LoanController@markFraud');
     Route::get('create_client_loan/{client}/{loan_product}', 'LoanController@create_client_loan');
     Route::get('/users/search', 'LoanController@search')->name('users.search');
     Route::get('create_group_loan/{group}/{loan_product}', 'LoanController@create_group_loan');
