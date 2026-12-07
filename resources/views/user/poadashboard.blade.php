@@ -949,6 +949,7 @@
                                                     <th>Consultants</th>
                                                     <th>Targets Met</th>
                                                     <th>Efficiency</th>
+                                                    <th>Branch Loans target covered</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -992,6 +993,11 @@
                                                             <td>
                                                                 <span class="label {{ $branchEfficiencyClass }}">
                                                                     {{ number_format($branchEfficiency, 2) }}%
+                                                                </span>
+                                                            </td>
+                                                            <td>
+                                                                <span class="label bg-purple">
+                                                                     {{ number_format((float) data_get($branch, 'branch_loans_target_covered', 0) * 100, 2) }}%
                                                                 </span>
                                                             </td>
                                                         </tr>

@@ -27,7 +27,7 @@ public function branchDeposits(Request $request){
     $status = Deposit::depositStatusByMonth(Sentinel::getUser()->office_id, $selectedMonth);
     $deadline = Deadline::first();
 
-    $depositsClosed = now()->format('H:i') >= '19:00' || now()->format('H:i') < '07:00';
+    $depositsClosed = now()->format('H:i') >= '21:00' || now()->format('H:i') < '07:00';
 
     return view('branch-deposits.index', compact('selectedMonth','selectedMonthForInput','status','deadline', 'depositsClosed'));
 }

@@ -93,11 +93,34 @@ class ExpensePrototypeController extends Controller
             ];
         })->sortByDesc('total');
 
+        // Group descriptions case-insensitively and ignore repeated whitespace.
+        // The original description is retained for display.
+        $descriptionTotals = $expenses->groupBy(function ($item) {
+            $description = trim(preg_replace('/\\s+/', ' ', (string) $item->name));
+            return mb_strtolower($description !== '' ? $description : 'No description provided');
+        })->map(function ($items) {
+            return [
+                'label' => trim(preg_replace('/\\s+/', ' ', (string) $items->first()->name)) ?: 'No description provided',
+                'count' => $items->count(),
+                'total' => $items->sum('amount'),
+            ];
+        })->sortByDesc('total')->take(8);
+
         $branchTotals = $expenses->groupBy(function ($item) {
             return optional($item->office)->name ?: 'Unknown branch';
         })->map(function ($items) {
             return $items->sum('amount');
         })->sortDesc();
+
+        $branchAnalytics = $expenses->groupBy('office_id')->map(function ($items, $officeId) {
+            $office = optional($items->first())->office;
+            return [
+                'office_id' => $officeId,
+                'name' => $office ? $office->name : 'Unknown branch',
+                'total' => $items->sum('amount'),
+                'count' => $items->count(),
+            ];
+        })->sortByDesc('total')->values();
 
         $unreconciled = $expenses->filter(function ($item) {
             return ($this->decodeNotes($item->notes)['reconciliation_status'] ?? 'unreconciled') !== 'matched';
@@ -105,7 +128,70 @@ class ExpensePrototypeController extends Controller
 
         return view('expense_prototype.dashboard', compact(
             'expenses', 'total', 'count', 'average', 'categoryTotals',
-            'branchTotals', 'unreconciled', 'start', 'end'
+            'descriptionTotals', 'branchTotals', 'branchAnalytics', 'unreconciled', 'start', 'end'
+        ));
+    }
+
+    public function branch(Request $request, $officeId)
+    {
+        $start = $request->input('start_date', now()->startOfMonth()->toDateString());
+        $end = $request->input('end_date', now()->endOfMonth()->toDateString());
+
+        // Non-admin users can only view their own assigned branch.
+        if (!$this->isAdmin() && (int) $officeId !== (int) $this->user()->office_id) {
+            abort(403, 'You can only view analytics for your assigned branch.');
+        }
+
+        $office = Office::findOrFail($officeId);
+        $expenses = $this->scopedQuery()
+            ->where('office_id', $officeId)
+            ->whereBetween('date', [$start, $end])
+            ->latest('date')
+            ->get();
+
+        $total = $expenses->sum('amount');
+        $count = $expenses->count();
+        $average = $count ? $total / $count : 0;
+
+        $categoryTotals = $expenses->groupBy(function ($item) {
+            return optional($item->type)->name ?: 'Uncategorised';
+        })->map(function ($items) {
+            return ['count' => $items->count(), 'total' => $items->sum('amount')];
+        })->sortByDesc('total');
+
+        $descriptionTotals = $expenses->groupBy(function ($item) {
+            $description = trim(preg_replace('/\\s+/', ' ', (string) $item->name));
+            return mb_strtolower($description !== '' ? $description : 'No description provided');
+        })->map(function ($items) {
+            return [
+                'label' => trim(preg_replace('/\\s+/', ' ', (string) $items->first()->name)) ?: 'No description provided',
+                'count' => $items->count(),
+                'total' => $items->sum('amount'),
+            ];
+        })->sortByDesc('total')->take(10);
+
+        $monthlyTotals = $expenses->groupBy(function ($item) {
+            return $item->date ? Carbon::parse($item->date)->format('Y-m') : 'Unknown';
+        })->map(function ($items, $month) {
+            return [
+                'label' => $month === 'Unknown' ? $month : Carbon::createFromFormat('Y-m', $month)->format('M Y'),
+                'total' => $items->sum('amount'),
+                'count' => $items->count(),
+            ];
+        })->sortKeys();
+
+        $reconciliationTotals = $expenses->groupBy(function ($item) {
+            return $this->decodeNotes($item->notes)['reconciliation_status'] ?? 'unreconciled';
+        })->map->count();
+
+        $unreconciled = $expenses->filter(function ($item) {
+            return ($this->decodeNotes($item->notes)['reconciliation_status'] ?? 'unreconciled') !== 'matched';
+        })->count();
+
+        return view('expense_prototype.branch', compact(
+            'office', 'expenses', 'total', 'count', 'average', 'categoryTotals',
+            'descriptionTotals', 'monthlyTotals', 'reconciliationTotals',
+            'unreconciled', 'start', 'end'
         ));
     }
 

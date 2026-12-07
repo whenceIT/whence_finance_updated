@@ -62,6 +62,10 @@ use App\Http\Controllers\PayslipController;
 use App\Http\Controllers\MyPayrollController;
 use App\Http\Controllers\DepartmentalWageBillController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\BusinessDevelopment\BusinessDevelopmentController;
+use App\Http\Controllers\BusinessDevelopment\ProspectController;
+use App\Http\Controllers\BusinessDevelopment\CompanyController;
+use App\Http\Controllers\BusinessDevelopment\ExistingClientsController;
 
 Route::model('client', 'App\Models\Client');
 Route::model('user', 'App\Models\User');
@@ -413,6 +417,78 @@ Route::post(
     '/departmental-wage-bills/submit',
     [DepartmentalWageBillController::class, 'submit']
 )->name('departmental-wage-bills.submit');
+});
+
+
+/*
+|--------------------------------------------------------------------------
+| Business Development Module
+|--------------------------------------------------------------------------
+*/
+
+Route::group([
+    'prefix' => 'business-development',
+    'middleware' => 'sentinel'
+], function () {
+
+    Route::get('/', [BusinessDevelopmentController::class, 'index'])
+        ->name('business-development.index');
+
+        // Prospective Clients
+Route::get('/prospects', [ProspectController::class, 'index'])
+    ->name('prospects.index');
+
+Route::get('/prospects/create', [ProspectController::class, 'create'])
+    ->name('prospects.create');
+
+Route::post('/prospects', [ProspectController::class, 'store'])
+    ->name('prospects.store');
+
+    Route::get('/prospects', [ProspectController::class, 'index'])
+    ->name('business-development.prospects.index');
+
+Route::get('/prospects/create', [ProspectController::class, 'create'])
+    ->name('business-development.prospects.create');
+
+Route::post('/prospects', [ProspectController::class, 'store'])
+    ->name('business-development.prospects.store');
+
+    // Prospect details
+Route::get('/prospects/{id}', [ProspectController::class, 'show'])
+    ->name('business-development.prospects.show');
+
+// Record prospect activity
+Route::post('/prospects/{id}/activities', [ProspectController::class, 'storeActivity'])
+    ->name('business-development.prospects.activities.store');
+
+
+    Route::get('/prospects/assignments', [ProspectController::class, 'assignmentIndex'])
+    ->name('business-development.prospects.assignments');
+
+Route::get('/prospects/{id}/assign', [ProspectController::class, 'assignmentForm'])
+    ->name('business-development.prospects.assign');
+
+Route::post('/prospects/{id}/assign', [ProspectController::class, 'assign'])
+    ->name('business-development.prospects.assign.store');
+
+    Route::get('/follow-ups', [ProspectController::class, 'followUpIndex'])
+    ->name('business-development.follow-ups.index');
+
+Route::get('/companies', [CompanyController::class, 'index'])
+    ->name('business-development.companies.index');
+
+Route::get('/companies/create', [CompanyController::class, 'create'])
+    ->name('business-development.companies.create');
+
+Route::post('/companies', [CompanyController::class, 'store'])
+    ->name('business-development.companies.store');
+
+Route::get('/companies/{id}', [CompanyController::class, 'show'])
+    ->name('business-development.companies.show');
+
+
+    Route::get('/existing-clients', [ExistingClientsController::class, 'index'])
+    ->name('business-development.existing-clients.index');
 
 });
 
@@ -1958,6 +2034,7 @@ Route::group([
     Route::post('/store', 'ExpensePrototypeController@store')->name('store');
     Route::get('/{id}', 'ExpensePrototypeController@show')->name('show');
     Route::post('/{id}/reconciliation', 'ExpensePrototypeController@markReconciled')->name('reconciliation');
+    Route::get('branch/{officeId}', 'ExpensePrototypeController@branch')->name('branch');
 });
 
 
