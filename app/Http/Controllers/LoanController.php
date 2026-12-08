@@ -1884,7 +1884,7 @@ $amount = $request->query('amount');
             return redirect()->back();
         }
 
-        $client_loan = Loan::where('client_id', '=', $client->id)->where('loan_product_id', '=', $loan_product->id)->where('status', '!=', 'closed')->where('status', '!=', 'declined')->first();
+        $client_loan = Loan::where('client_id', '=', $client->id)->where('loan_product_id', '=', $loan_product->id)->where('status', '!=', 'closed')->where('status', '!=', 'declined')->where('status','!=','fraud')->first();
         if ($client_loan) {
             Flash::warning($client->first_name . '  ' . $client->last_name . ' ' . 'already has a loan on' . ' ' . $loan_product->name);
             return redirect('loan/create');
