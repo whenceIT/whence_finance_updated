@@ -47,6 +47,7 @@ class BranchLockout extends Model
     {
         return $this->hasMany(BranchLockoutTrail::class, 'branch_lockout_id', 'id');
     }
+    public function getPenaltyForCount(int $count): float
     {
         $penalties = [
             1 => 500,

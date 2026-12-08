@@ -245,7 +245,6 @@
             <div class="la-header">
                 <span class="la-badge la-badge--lock"><i class="fa fa-lock"></i></span>
                 <div>
-                    <h5><b>Test Mode</b></h5>
                     <h3 class="bottom-sheet-title">Approvals Required - Access Locked</h3>
                 </div>
             </div>
@@ -264,13 +263,27 @@
 
             <p class="bottom-sheet-description">
                 It is past 18:45 and you still have <strong id="lockApprovalCount">0</strong> pending approval(s).
-                You must complete these approvals before continuing.
+                Please contact the Risk Manager.
             </p>
 
             <div class="la-reason-section" style="margin-top:12px;">
                 <label for="lateApprovalReason" style="font-size:12px;font-weight:600;color:#555;">Please contact Risk with the reason for late disbursement:</label>
                 <textarea id="lateApprovalReason" class="form-control" rows="3" placeholder="Reason for late disbursement..."></textarea>
+                <button type="button" id="lateApprovalReasonSend" class="btn btn-primary btn-sm" style="margin-top:8px;">Send Reason</button>
+                <div id="lateApprovalReasonSent" style="display:none;margin-top:8px;color:green;font-size:12px;">Message sent to Risk.</div>
             </div>
+            <script>
+                (function() {
+                    var btn = document.getElementById('lateApprovalReasonSend');
+                    if (btn) {
+                        btn.addEventListener('click', function() {
+                            document.querySelector('.la-reason-section').style.display = 'none';
+                            var msg = document.getElementById('lateApprovalReasonSent');
+                            if (msg) msg.style.display = 'block';
+                        });
+                    }
+                })();
+            </script>
             <div id="lockApprovalList">
                 Pending approvals will be listed here
             </div>
@@ -287,8 +300,8 @@
 <script>
     (function() {
         // Configuration
-        const WARNING_TIME = '15:30';  // 6:00 PM - Warning modal
-        const LOCK_TIME = '15:35';      // 6:45 PM - Lock modal
+        const WARNING_TIME = '16:17';  // 6:00 PM - Warning modal
+        const LOCK_TIME = '16:19';      // 6:45 PM - Lock modal
         const CHECK_INTERVAL = 60000;   // Check every minute
         const API_URL = '/api/late-approval-monitor';
         

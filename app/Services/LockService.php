@@ -57,7 +57,7 @@ class LockService
         $transactionApprovals = LoanTransactionUnapproved::where('office_id', $officeId)->count();
         if ($transactionApprovals > 0) {
             $pendingPages[] = [
-                'name' => 'Transaction Approvals',
+                'name' => 'Repayment Transaction Approvals',
                 'url' => '/loan/transaction_approvals',
                 'count' => $transactionApprovals
             ];
@@ -81,13 +81,13 @@ class LockService
             ];
         }
 
-        $managersPending = \App\Models\Loan::whereIn('status', ['pending', 'approved'])
+        $managersPending = \App\Models\Loan::where('status','pending')
             ->where('office_id', $officeId)
             ->where('loan_product_id', 2)
             ->count();
         if ($managersPending > 0) {
             $pendingPages[] = [
-                'name' => 'Managers Pending Approval',
+                'name' => 'Loans Pending Approval',
                 'url' => '/loan/managers_pending_approval',
                 'count' => $managersPending
             ];
@@ -105,7 +105,7 @@ class LockService
         $reloanApprovals = LoanTransactionsPending::where('office_id', $officeId)->count();
         if ($reloanApprovals > 0) {
             $pendingPages[] = [
-                'name' => 'Relowan Approvals',
+                'name' => 'Reloan Approvals',
                 'url' => '/loan/reloan_approvals',
                 'count' => $reloanApprovals
             ];
@@ -120,14 +120,14 @@ class LockService
             ];
         }
 
-        $chargeApprovals = ChargeTransactionUnapproved::where('status', 'pending')->where('office_id', $officeId)->count();
-        if ($chargeApprovals > 0) {
-            $pendingPages[] = [
-                'name' => 'Charge Approvals',
-                'url' => '/loan/charge_approvals',
-                'count' => $chargeApprovals
-            ];
-        }
+        // $chargeApprovals = ChargeTransactionUnapproved::where('status', 'pending')->where('office_id', $officeId)->count();
+        // if ($chargeApprovals > 0) {
+        //     $pendingPages[] = [
+        //         'name' => 'Charge Approvals',
+        //         'url' => '/loan/charge_approvals',
+        //         'count' => $chargeApprovals
+        //     ];
+        // }
 
         // $pendingClients = Client::where('status', 'pending')->where('office_id', $officeId)->count();
         // if ($pendingClients > 0) {
