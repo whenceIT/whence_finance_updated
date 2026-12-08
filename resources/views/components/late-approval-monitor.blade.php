@@ -245,6 +245,7 @@
             <div class="la-header">
                 <span class="la-badge la-badge--lock"><i class="fa fa-lock"></i></span>
                 <div>
+                    <h5><b>Test Mode</b></h5>
                     <h3 class="bottom-sheet-title">Approvals Required - Access Locked</h3>
                 </div>
             </div>
@@ -282,12 +283,12 @@
     </div>
 </div>
 
-@if($user && (int) $role === 4 && $user->office_id === 3)
+@if($user && (int) $role === 4 && in_array($user->office_id,[1,2,3]))
 <script>
     (function() {
         // Configuration
-        const WARNING_TIME = '15:00';  // 6:00 PM - Warning modal
-        const LOCK_TIME = '15:05';      // 6:45 PM - Lock modal
+        const WARNING_TIME = '15:20';  // 6:00 PM - Warning modal
+        const LOCK_TIME = '15:25';      // 6:45 PM - Lock modal
         const CHECK_INTERVAL = 60000;   // Check every minute
         const API_URL = '/api/late-approval-monitor';
         
