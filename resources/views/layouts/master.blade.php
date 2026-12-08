@@ -883,6 +883,7 @@ $isPoa = in_array($user->id, config('role.poa', []));
 
 @include('components.poa-notification')
 
+@include('components.late-approval-monitor')
 
 <body class="hold-transition sidebar-mini" style="background-color:#000041; color: #000000;">
     <div class="wrapper">
@@ -1372,7 +1373,6 @@ $isPoa = in_array($user->id, config('role.poa', []));
                 @endif
                 
                 <!-- Patch Policy Acknowlegment here -->
-
                 @if (
                         $user
                         && $user->role->role_id != 11
@@ -1380,8 +1380,8 @@ $isPoa = in_array($user->id, config('role.poa', []));
                         && !request()->routeIs('user.payroll.details')
                         && !in_array($user->id, [2, 3])
                     )
-                    <!-- Payroll Details Required Modal -->
-                    <!-- <div id="payrollModal"
+                    <!-- Payroll Details Required Modal 
+                     <div id="payrollModal"
                         style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 99999; display: flex; align-items: center; justify-content: center; animation: modalFadeIn 0.4s ease-out;">
                         <div
                             style="background: white; padding: 30px; border-radius: 10px; text-align: center; max-width: 500px; width: 90%; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
@@ -1395,10 +1395,6 @@ $isPoa = in_array($user->id, config('role.poa', []));
                         </div>
                     </div> -->
                     <script>
-                        // Prevent closing the modal
-                        // document.getElementById('payrollModal').addEventListener('click', function (event) {
-                        //     event.stopPropagation();
-                        // });
                         document.addEventListener('keydown', function (event) {
                             if (event.key === 'Escape') {
                                 event.preventDefault();

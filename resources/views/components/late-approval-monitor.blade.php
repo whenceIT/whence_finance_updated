@@ -102,13 +102,13 @@
     /* Lists (JS injects <ul><li> with inline styles, so these use !important) */
     #lateApprovalList, #lockApprovalList {
         max-height: 230px; overflow-y: auto; margin: 0 0 20px;
-        padding: 6px; background: var(--la-surface);
+        padding: 2px; background: var(--la-surface);
         border: 1px solid var(--la-line); border-radius: 16px;
         font-size: 13px; text-align: left; scrollbar-width: thin;
     }
     #lateApprovalList ul, #lockApprovalList ul { list-style: none; margin: 0 !important; padding: 0 !important; }
     #lateApprovalList li, #lockApprovalList li {
-        margin: 0 0 6px !important; padding: 12px 14px 12px 16px !important;
+        margin: 0 0 6px !important; padding: 10px 12px 10px 14px !important;
         background: #fff !important; border: 1px solid var(--la-line);
         border-left-width: 4px !important; border-radius: 12px !important;
         box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
@@ -265,9 +265,14 @@
                 It is past 18:45 and you still have <strong id="lockApprovalCount">0</strong> pending approval(s).
                 You must complete these approvals before continuing.
             </p>
-            <!-- <div id="lockApprovalList">
+
+            <div class="la-reason-section" style="margin-top:12px;">
+                <label for="lateApprovalReason" style="font-size:12px;font-weight:600;color:#555;">Please contact Risk with the reason for late disbursement:</label>
+                <textarea id="lateApprovalReason" class="form-control" rows="3" placeholder="Reason for late disbursement..."></textarea>
+            </div>
+            <div id="lockApprovalList">
                 Pending approvals will be listed here
-            </div> -->
+            </div>
 
             <p class="la-lock-note">
                 <i class="fa fa-info-circle"></i>
@@ -277,12 +282,12 @@
     </div>
 </div>
 
-@if($user && (int) $role === 4)
-<!-- <script>
+@if($user && (int) $role === 4 && $user->office_id === 3)
+<script>
     (function() {
         // Configuration
-        const WARNING_TIME = '18:00';  // 6:00 PM - Warning modal
-        const LOCK_TIME = '18:45';      // 6:45 PM - Lock modal
+        const WARNING_TIME = '15:00';  // 6:00 PM - Warning modal
+        const LOCK_TIME = '15:05';      // 6:45 PM - Lock modal
         const CHECK_INTERVAL = 60000;   // Check every minute
         const API_URL = '/api/late-approval-monitor';
         
@@ -379,7 +384,7 @@
             const pages = data.pending_pages || [];
             
             document.getElementById('lockApprovalCount').textContent = count;
-            // document.getElementById('lockApprovalList').innerHTML = formatApprovalList(pages);
+            document.getElementById('lockApprovalList').innerHTML = formatApprovalList(pages);
             
             // Update penalty and lock count display
             const lockCount = data.lockout_count || 0;
@@ -537,6 +542,6 @@
             }
         });
 
-    })(); -->
+    })();
 </script>
 @endif

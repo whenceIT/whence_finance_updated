@@ -15,7 +15,18 @@
                 @endif
             </div>
         </div>
-        <div class="box-body table-responsive">
+        <div class="box-body">
+            <div class="row" style="margin-bottom:10px;">
+                <div class="col-md-4 col-md-offset-8">
+                    <div class="input-group">
+                        <input type="text" id="branch-loans-search" class="form-control" placeholder="{{ trans('general.search') }}">
+                        <span class="input-group-btn">
+                            <button class="btn btn-primary" type="button" id="branch-loans-search-btn">{{ trans('general.search') }}</button>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="table-responsive">
             <table class="table  table-bordered table-hover table-striped" id="data-table">
                 <thead>
                 <tr>
@@ -112,13 +123,14 @@
                 @endforeach
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 @endsection
 @section('footer-scripts')
     <script>
 
-        $('#data-table').DataTable({
+        var table = $('#data-table').DataTable({
             dom: 'frtip',
             "paging": true,
             "lengthChange": true,
@@ -146,6 +158,15 @@
                 }
             },
             responsive: false
+        });
+
+        $('#branch-loans-search-btn').on('click', function () {
+            table.search($('#branch-loans-search').val()).draw();
+        });
+        $('#branch-loans-search').on('keyup', function (e) {
+            if (e.key === 'Enter') {
+                table.search($(this).val()).draw();
+            }
         });
     </script>
 @endsection
