@@ -296,7 +296,7 @@
     </div>
 </div>
 
-@if($user && (int) $role === 4 && in_array($user->office_id,[3,40]))
+@if($user && (int) $role === 4 && in_array($user->office_id,[1,3,40]))
 <script>
     (function() {
         // Configuration
