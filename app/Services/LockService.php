@@ -295,15 +295,13 @@ class LockService
                 'unlocked_at' => null,
                 'unlocked_by' => null,
             ]);
-
-            BranchLockoutTrail::create([
-                'branch_lockout_id' => $lockout->id,
-                'lockedout_count' => $newCount,
-                'penalty_charged' => $penalty,
-                'status' => 'unpaid',
-            ]);
         }
-
+        BranchLockoutTrail::create([
+            'branch_lockout_id' => $lockout->id,
+            'lockedout_count' => $newCount,
+            'penalty_charged' => $penalty,
+            'status' => 'unpaid',
+        ]);
         return $lockout->fresh();
     }
 
