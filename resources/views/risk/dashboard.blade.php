@@ -850,11 +850,12 @@
             branches.forEach(function(branch, idx) {
                 const lockedAt = branch.locked_at ? new Date(branch.locked_at.replace(' ', 'T')) : null;
                 const lockedAtStr = lockedAt ? lockedAt.toLocaleString('en-GB', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+                const trails = branch.trails || [];
 
-                html += '    <tr>';
+                html += '    <tr class="branch-row" data-idx="' + idx + '" style="cursor:pointer;">';
                 html += '      <td>' + (idx + 1) + '</td>';
                 html += '      <td>';
-                html += '        <div style="font-weight:600;color:#1f2430;">' + (branch.office_name || 'Unknown') + '</div>';
+                html += '        <div style="font-weight:600;color:#1f2430;">' + (branch.office_name || 'Unknown') + ' <i class="fa fa-chevron-down" style="font-size:10px;color:#999;"></i></div>';
                 if (branch.office_code) {
                     html += '        <div style="font-size:11px;color:#697386;">Code: ' + branch.office_code + '</div>';
                 }
@@ -870,13 +871,39 @@
                 html += '        </button>';
                 html += '      </td>';
                 html += '    </tr>';
+                html += '    <tr class="trail-row" data-idx="' + idx + '" style="display:none;background:#fafafa;">';
+                html += '      <td colspan="6" style="padding:8px 16px;">';
+                html += '        <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:4px;">Lockout Trail</div>';
+                if (trails.length === 0) {
+                    html += '        <div style="color:#999;font-size:12px;">No trail entries.</div>';
+                } else {
+                    html += '        <table style="width:100%;font-size:12px;"><thead><tr><th>#</th><th>Lockedout Count</th><th>Penalty</th><th>Status</th><th>Date Locked</th><th>Reason</th></tr></thead><tbody>';
+                    trails.forEach(function(t, ti) {
+                        html += '          <tr>';
+                        html += '            <td>' + (ti + 1) + '</td>';
+                        html += '            <td>' + (t.lockedout_count || 0) + '</td>';
+                        html += '            <td>K ' + Number(t.penalty_charged || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</td>';
+                        html += '            <td>' + (t.status || 'unpaid') + '</td>';
+                        html += '            <td>' + (t.created_at || '—') + '</td>';
+                        html += '            <td>' + (t.reason || '—') + '</td>';
+                        html += '          </tr>';
+                    });
+                    html += '        </tbody></table>';
+                }
+                html += '      </td>';
+                html += '    </tr>';
             });
-
-            html += '  </tbody>';
-            html += '</table>';
 
             $('#lateApprovalsContent').html(html);
             $('#lateApprovalsSummary').text(summary.total_branches_locked + ' branches • ' + summary.total_lockouts + ' lockouts • K ' + Number(summary.total_penalty || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+
+            // Toggle trail rows
+            $('#lateApprovalsContent').off('click', '.branch-row').on('click', '.branch-row', function(e) {
+                if ($(e.target).closest('.unlock-btn').length) return;
+                const idx = $(this).data('idx');
+                const $trail = $('#lateApprovalsContent .trail-row[data-idx="' + idx + '"]');
+                $trail.toggle();
+            });
 
             // Bind unlock buttons
             $('.unlock-btn').off('click').on('click', function() {

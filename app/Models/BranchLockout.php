@@ -43,6 +43,10 @@ class BranchLockout extends Model
         return $this->locked_at && !$this->unlocked_at;
     }
 
+    public function trails()
+    {
+        return $this->hasMany(BranchLockoutTrail::class, 'branch_lockout_id', 'id');
+    }
     public function getPenaltyForCount(int $count): float
     {
         $penalties = [
