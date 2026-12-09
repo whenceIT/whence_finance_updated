@@ -883,7 +883,7 @@ $isPoa = in_array($user->id, config('role.poa', []));
 
 @include('components.poa-notification')
 
-@include('components.late-approval-monitor')
+
 
 <body class="hold-transition sidebar-mini" style="background-color:#000041; color: #000000;">
     <div class="wrapper">
