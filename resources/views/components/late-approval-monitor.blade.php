@@ -312,11 +312,11 @@
 </div>
 <!-- in_array($user->office_id, [18]) -->
 @if($user && (int) $role === 4)
-<script>
+<!-- <script>
     (function() {
         // Configuration
         const WARNING_TIME = '18:00';  // 6:00 PM - Warning modal
-        const LOCK_TIME = '14:45';      // 6:45 PM - Lock modal
+        const LOCK_TIME = '18:45';      // 6:45 PM - Lock modal
         const CHECK_INTERVAL = 60000;   // Check every minute
         const API_URL = '/api/late-approval-monitor';
         
@@ -604,5 +604,5 @@
         });
 
     })();
-</script>
+</script> -->
 @endif
