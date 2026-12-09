@@ -68,7 +68,7 @@ class LockService
 
         $topUpApprovals = LoanTopUp::where('status', 'pending')
             ->where('office_id', $officeId)
-            ->whereDate('created_at', $today)
+            ->whereDate('date', $today)
             ->count();
         if ($topUpApprovals > 0) {
             $pendingPages[] = [
@@ -165,6 +165,87 @@ class LockService
             'lockout_id' => $activeLockout?->id,
             'lockout_count' => $activeLockout?->lockout_count ?? 0,
             'penalty_amount' => $activeLockout?->penalty_amount ?? 0,
+        ];
+    }
+
+    public function getLateApprovalStatusForOffice($officeId)
+    {
+        $today = now()->format('Y-m-d');
+        $pendingPages = [];
+
+        $transactionApprovals = LoanTransactionUnapproved::where('office_id', $officeId)
+            ->whereDate('created_at', $today)
+            ->count();
+        if ($transactionApprovals > 0) {
+            $pendingPages[] = [
+                'name' => 'Repayment Transaction Approvals',
+                'url' => '/loan/transaction_approvals',
+                'count' => $transactionApprovals
+            ];
+        }
+
+        $topUpApprovals = LoanTopUp::where('status', 'pending')
+            ->where('office_id', $officeId)
+            ->whereDate('date', $today)
+            ->count();
+        if ($topUpApprovals > 0) {
+            $pendingPages[] = [
+                'name' => 'Top Up Approvals',
+                'url' => '/advance/top_up_approvals',
+                'count' => $topUpApprovals
+            ];
+        }
+
+        $managersPending = \App\Models\Loan::where('status', 'pending')
+            ->where('office_id', $officeId)
+            ->where('loan_product_id', 2)
+            ->whereDate('created_at', $today)
+            ->count();
+        if ($managersPending > 0) {
+            $pendingPages[] = [
+                'name' => 'Loans Pending Approval',
+                'url' => '/loan/managers_pending_approval',
+                'count' => $managersPending
+            ];
+        }
+
+        $reloanApprovals = LoanTransactionsPending::where('office_id', $officeId)
+            ->whereDate('created_at', $today)
+            ->count();
+        if ($reloanApprovals > 0) {
+            $pendingPages[] = [
+                'name' => 'Reloan Approvals',
+                'url' => '/loan/reloan_approvals',
+                'count' => $reloanApprovals
+            ];
+        }
+
+        $waiverApprovals = WaiverTransactionUnapproved::where('status', 'pending')
+            ->where('office_id', $officeId)
+            ->whereDate('created_at', $today)
+            ->count();
+        if ($waiverApprovals > 0) {
+            $pendingPages[] = [
+                'name' => 'Waiver Approvals',
+                'url' => '/loan/waiver_approvals',
+                'count' => $waiverApprovals
+            ];
+        }
+
+        $activeLockout = BranchLockout::where('office_id', $officeId)
+            ->whereNotNull('locked_at')
+            ->first();
+
+        return [
+            'has_pending' => count($pendingPages) > 0,
+            'pending_pages' => $pendingPages,
+            'total_count' => array_sum(array_column($pendingPages, 'count')),
+            'office_id' => $officeId,
+            'is_locked' => $activeLockout !== null,
+            'lockout_id' => $activeLockout?->id,
+            'lockout_count' => $activeLockout?->lockout_count ?? 0,
+            'penalty_amount' => $activeLockout?->penalty_amount ?? 0,
+            'penalty_paid' => $activeLockout && $activeLockout->unlocked_at ? true : false,
         ];
     }
 
@@ -276,7 +357,7 @@ class LockService
         return true;
     }
 
-    public function recordLockout($officeId)
+public function recordLockout($officeId)
     {
         $month = now()->format('Y-m');
         $today = now()->format('Y-m-d');
@@ -285,25 +366,34 @@ class LockService
             ->where('month', $month)
             ->first();
 
+        // If lockout record exists, check lock status
+        if ($lockout) {
+            // If currently locked, don't re-lock
+            if ($lockout->locked_at && !$lockout->unlocked_at) {
+                return $lockout->fresh();
+            }
+
+            // Check if already unlocked today - if so, don't re-lock
+            if ($lockout->unlocked_at && $lockout->unlocked_at->format('Y-m-d') === $today) {
+                return $lockout->fresh();
+            }
+        }
+
         if (!$lockout) {
             $lockout = BranchLockout::create([
                 'office_id' => $officeId,
                 'month' => $month,
-                'lockout_count' => 0,
-                'penalty_amount' => 0,
+                'lockout_count' => 1,
+                'penalty_amount' => 500, // Initial penalty amount
+                'locked_at' => now(),
+            ]);
+            BranchLockoutTrail::create([
+                'branch_lockout_id' => $lockout->id,
+                'lockedout_count' => 1,
+                'penalty_charged' => 500,
+                'status' => 'unpaid',
             ]);
         }
-
-        // If currently locked, don't re-lock
-        if ($lockout->locked_at && !$lockout->unlocked_at) {
-            return $lockout->fresh();
-        }
-
-        // Check if already unlocked today - if so, don't re-lock
-        if ($lockout->unlocked_at && $lockout->unlocked_at->format('Y-m-d') === $today) {
-            return $lockout->fresh();
-        }
-
         // Only increment lockout_count if never locked before (locked_at is null)
         // or if previously unlocked on a different day
         if ($lockout->locked_at === null || ($lockout->unlocked_at && $lockout->unlocked_at->format('Y-m-d') !== $today)) {
@@ -317,7 +407,7 @@ class LockService
                 'unlocked_at' => null,
                 'unlocked_by' => null,
             ]);
-
+            
             BranchLockoutTrail::create([
                 'branch_lockout_id' => $lockout->id,
                 'lockedout_count' => $newCount,
@@ -325,6 +415,7 @@ class LockService
                 'status' => 'unpaid',
             ]);
         }
+
         return $lockout->fresh();
     }
 
@@ -427,6 +518,73 @@ class LockService
             'data' => [
                 'branches' => $data,
                 'month' => $month,
+            ],
+        ];
+    }
+
+    public function getLockoutTrailForOffice($officeId)
+    {
+        $lockouts = BranchLockout::with(['office', 'unlockedBy', 'trails'])
+            ->where('office_id', $officeId)
+            ->orderBy('locked_at', 'desc')
+            ->get();
+
+        $data = $lockouts->map(function ($lockout) {
+            $office = $lockout->office;
+            $trails = $lockout->trails->sortBy('created_at')->values();
+            
+            $totalPenalty = $trails->sum('penalty_charged');
+            $totalLockouts = $trails->sum('lockedout_count');
+            
+            return [
+                'id' => $lockout->id,
+                'office_id' => $lockout->office_id,
+                'office_name' => $office ? $office->name : 'Unknown',
+                'office_code' => $office ? $office->code : '',
+                'lockout_count' => $lockout->lockout_count,
+                'penalty_amount' => (float) $lockout->penalty_amount,
+                'locked_at' => $lockout->locked_at ? $lockout->locked_at->format('Y-m-d H:i:s') : null,
+                'unlocked_at' => $lockout->unlocked_at ? $lockout->unlocked_at->format('Y-m-d H:i:s') : null,
+                'unlocked_by_name' => $lockout->unlockedBy ? $lockout->unlockedBy->name : null,
+                'is_locked' => $lockout->isLocked(),
+                'total_penalty_accumulated' => (float) $totalPenalty,
+                'total_lockouts_accumulated' => $totalLockouts,
+                'trails' => $trails->map(function ($t) use ($lockout) {
+                    return [
+                        'id' => $t->id,
+                        'lockedout_count' => $t->lockedout_count,
+                        'penalty_charged' => (float) $t->penalty_charged,
+                        'status' => $t->status,
+                        'created_at' => $t->created_at ? $t->created_at->format('Y-m-d H:i:s') : null,
+                        'unlocked_at' => $lockout->unlocked_at ? $lockout->unlocked_at->format('Y-m-d H:i:s') : null,
+                        'unlocked_by_name' => $lockout->unlockedBy ? $lockout->unlockedBy->name : null,
+                    ];
+                })->values(),
+            ];
+        });
+
+        $grandTotalPenalty = $data->sum('total_penalty_accumulated');
+        $grandTotalLockouts = $data->sum(function ($l) {
+            return count($l['trails']);
+        });
+        // Unpaid = sum of penalty_charged across trails of currently-locked periods
+        $unpaidPenalty = $data->where('is_locked', true)
+            ->flatMap(function ($l) {
+                return collect($l['trails']);
+            })
+            ->sum('penalty_charged');
+
+        return [
+            'success' => true,
+            'data' => [
+                'office_id' => $officeId,
+                'lockouts' => $data,
+                'summary' => [
+                    'total_periods_locked' => $data->count(),
+                    'total_lockouts' => $grandTotalLockouts,
+                    'total_penalty_accumulated' => $grandTotalPenalty,
+                    'unpaid_penalty' => $unpaidPenalty,
+                ],
             ],
         ];
     }

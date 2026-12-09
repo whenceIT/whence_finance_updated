@@ -873,7 +873,7 @@
                 if (trails.length === 0) {
                     html += '        <div style="color:#999;font-size:12px;">No trail entries.</div>';
                 } else {
-                    html += '        <table style="width:100%;font-size:12px;"><thead><tr><th>#</th><th>Lockedout Count</th><th>Penalty</th><th>Status</th><th>Date Locked</th><th>Date Unblocked</th><th>Unblocked By</th></tr></thead><tbody>';
+                    html += '        <table style="width:100%;font-size:12px;"><thead><tr><th>#</th><th>Penalty</th><th>Status</th><th>Date Locked</th><th>Date Unblocked</th><th>Unblocked By</th></tr></thead><tbody>';
                     trails.forEach(function(t, ti) {
                         const createdAt = t.created_at ? new Date(t.created_at.replace(' ', 'T')) : null;
                         const createdAtStr = createdAt ? createdAt.toLocaleString('en-GB', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
@@ -881,7 +881,6 @@
                         const unlockedAtStr = unlockedAt ? unlockedAt.toLocaleString('en-GB', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
                         html += '          <tr>';
                         html += '            <td>' + (ti + 1) + '</td>';
-                        html += '            <td>' + (t.lockedout_count || 0) + '</td>';
                         html += '            <td>K ' + Number(t.penalty_charged || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</td>';
                         html += '            <td>' + (t.status || 'unpaid') + '</td>';
                         html += '            <td>' + createdAtStr + '</td>';
@@ -926,20 +925,16 @@
                     },
                     success: function(res) {
                         if (res.success) {
-                            $btn.closest('tr').fadeOut(300, function() {
-                                $(this).remove();
-                                // Update summary
-                                const remaining = $('#lateApprovalsContent tbody tr').length;
-                                if (remaining === 0) {
-                                    $('#lateApprovalsContent').html('<div class="ld-empty">No branches currently locked for late approvals.</div>');
-                                }
-                                // Reset frontend flags so branch manager can be warned/locked again if needed
-                                if (typeof window.resetLateApprovalFlags === 'function') {
-                                    window.resetLateApprovalFlags();
-                                }
-                                // Refresh card counts
-                                loadLateApprovals();
-                            });
+                            // Reset button immediately
+                            $btn.prop('disabled', false).html('<i class="fa fa-unlock"></i> Unlock');
+                            
+                            // Refresh entire modal content from server
+                            loadLateApprovals();
+                            
+                            // Reset frontend flags so branch manager can be warned/locked again if needed
+                            if (typeof window.resetLateApprovalFlags === 'function') {
+                                window.resetLateApprovalFlags();
+                            }
                         } else {
                             alert('Failed to unlock: ' + (res.message || 'Unknown error'));
                             $btn.prop('disabled', false).html('<i class="fa fa-unlock"></i> Unlock');

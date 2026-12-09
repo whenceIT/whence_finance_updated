@@ -1,4 +1,4 @@
-@extends('layouts.master')
+﻿@extends('layouts.master')
 
 @section('title')
     Branch Manager Dashboard
@@ -138,7 +138,7 @@ function totalAmount($transactions) {
                                 </div>
 
                                 <small class="text-muted">
-                                    Newest → oldest
+                                    Newest â†’ oldest
                                 </small>
 
                             </td>
@@ -221,7 +221,7 @@ function totalAmount($transactions) {
 
             <div class="col-md-3 col-sm-12" style="margin-bottom:8px;">
                 <div style="display:flex;align-items:center;">
-                    <span style="font-size:28px;margin-right:10px;">🏆</span>
+                    <span style="font-size:28px;margin-right:10px;">ðŸ†</span>
                     <div>
                         <div style="font-size:16px;font-weight:800;">
                             BRANCH TARGETS
@@ -244,21 +244,21 @@ function totalAmount($transactions) {
                 <div style="font-size:22px;font-weight:800;">
                     {{ $branchTargetSummary['regular'] }}
                 </div>
-                <small style="color:#dbeafe;">🎯 REGULAR</small>
+                <small style="color:#dbeafe;">ðŸŽ¯ REGULAR</small>
             </div>
 
             <div class="col-md-2 col-xs-4 text-center">
                 <div style="font-size:22px;font-weight:800;color:#fde68a;">
                     {{ $branchTargetSummary['double'] }}
                 </div>
-                <small style="color:#fde68a;">🥈 DOUBLE</small>
+                <small style="color:#fde68a;">ðŸ¥ˆ DOUBLE</small>
             </div>
 
             <div class="col-md-2 col-xs-4 text-center">
                 <div style="font-size:22px;font-weight:800;color:#fcd34d;">
                     {{ $branchTargetSummary['triple'] }}
                 </div>
-                <small style="color:#fcd34d;">👑 TRIPLE</small>
+                <small style="color:#fcd34d;">ðŸ‘‘ TRIPLE</small>
             </div>
 
             <div class="col-md-1 col-xs-2 text-center">
@@ -373,17 +373,17 @@ function totalAmount($transactions) {
                                 ">
 
                                     @if($target->target_level == 40000)
-                                        🎯
+                                        ðŸŽ¯
                                         <strong style="color:#16834b;margin-left:5px;">
                                             Regular
                                         </strong>
                                     @elseif($target->target_level == 80000)
-                                        🥈
+                                        ðŸ¥ˆ
                                         <strong style="color:#b8860b;margin-left:5px;">
                                             Double
                                         </strong>
                                     @elseif($target->target_level == 120000)
-                                        👑
+                                        ðŸ‘‘
                                         <strong style="color:#d97706;margin-left:5px;">
                                             Triple
                                         </strong>
@@ -409,7 +409,7 @@ function totalAmount($transactions) {
             @empty
 
                 <div class="text-center" style="padding:25px;color:#888;">
-                    <div style="font-size:35px;">🎯</div>
+                    <div style="font-size:35px;">ðŸŽ¯</div>
                     <strong>No targets achieved during this period.</strong>
                     <p style="margin-top:5px;">
                         Your team's next achievement could be just around the corner!
@@ -427,7 +427,7 @@ function totalAmount($transactions) {
                 font-weight:bold;
                 margin-top:15px;
             ">
-                🎉 Great work, team! Every achievement counts.
+                ðŸŽ‰ Great work, team! Every achievement counts.
             </div>
 
         </div>
@@ -801,16 +801,168 @@ These are the balances of all branch loans as of  {{ date("jS M, Y", strtotime($
                                 @endforeach
                             </td>
                             <td>{{ $c['cycle_end_on'] }}</td>
-                 <td>
-    <a href="{{ url('user/' . $c['user_id'] . '/staff_info') }}" class="text-primary">
-        View
-    </a>
-</td>
+                            <td>
+                                <a href="{{ url('user/' . $c['user_id'] . '/staff_info') }}" class="text-primary">
+                                    View
+                                </a>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
+
+
+
+        
+    {{-- LOCKOUT TRAIL & UNPAID PENALTY --}}
+    @php
+        $trailData = $lockoutTrail['data'] ?? [];
+        $summary = $trailData['summary'] ?? [];
+        $lockouts = $trailData['lockouts'] ?? [];
+        $unpaidPenalty = (float) ($summary['unpaid_penalty'] ?? 0);
+        $totalLockouts = (int) ($summary['total_lockouts'] ?? 0);
+    @endphp
+    <div class="box box-solid" style="margin-top: 20px; border-radius: 10px; overflow: hidden; border: 1px solid @if($unpaidPenalty > 0) #fecaca @else #e8edf3 @endif; background: #fff;">
+        <div class="box-header with-border" style="background: @if($unpaidPenalty > 0) linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%) @else linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%) @endif; border-bottom: 1px solid @if($unpaidPenalty > 0) #fecaca @else #bbf7d0 @endif; padding: 16px 20px; cursor: pointer;" onclick="var c=document.getElementById('lockoutTrailContent'); c.style.display=(c.style.display==='none'?'block':'none'); var a=this.querySelector('.fa-chevron-down'); if(a){a.style.transform=(c.style.display==='none'?'rotate(-90deg)':'rotate(0deg)');}">
+            <h3 class="box-title" style="margin: 0; display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: @if($unpaidPenalty > 0) #991b1b @else #166534 @endif;">
+                <i class="fa fa-lock" style="color: @if($unpaidPenalty > 0) #dc2626 @else #16a34a @endif;"></i>
+                Lockout Trail &amp; Penalty History
+            </h3>
+            <div class="box-tools pull-right" style="display: flex; align-items: center; gap: 12px;">
+                @if($unpaidPenalty > 0)
+                    <span class="label label-danger" style="font-size: 13px; padding: 8px 16px; border-radius: 20px; background: #fff; color: #dc2626; border: 1px solid #fecaca; font-weight: 700; box-shadow: 0 2px 8px rgba(220,38,38,.15);">
+                        <i class="fa fa-exclamation-triangle"></i> K {{ number_format($unpaidPenalty, 2) }} UNPAID
+                    </span>
+                @else
+                    <span class="label label-success" style="font-size: 13px; padding: 8px 16px; border-radius: 20px; background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; font-weight: 600;">
+                        <i class="fa fa-check-circle"></i> ALL CLEAR
+                    </span>
+                @endif
+                <i class="fa fa-chevron-down" style="color: @if($unpaidPenalty > 0) #dc2626 @else #16a34a @endif; font-size: 14px; transition: transform .2s; transform: rotate(-90deg);"></i>
+            </div>
+        </div>
+
+        <div id="lockoutTrailContent" style="display: none;">
+            <div class="box-body" style="padding: 20px;">
+                <div style="margin-bottom: 20px; padding: 20px; background: @if($unpaidPenalty > 0) #fef2f2 @else #f0fdf4 @endif; border: 1px solid @if($unpaidPenalty > 0) #fecaca @else #bbf7d0 @endif; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                    <div style="display: flex; align-items: center; gap: 16px;">
+                        <div style="width: 56px; height: 56px; border-radius: 14px; background: @if($unpaidPenalty > 0) #fee2e2 @else #dcfce7 @endif; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa @if($unpaidPenalty > 0) fa-exclamation-circle @else fa-check-circle @endif" style="font-size: 24px; color: @if($unpaidPenalty > 0) #dc2626 @else #16a34a @endif;"></i>
+                        </div>
+                        <div>
+                            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: @if($unpaidPenalty > 0) #991b1b @else #166534 @endif;">Total Unpaid Penalty</div>
+                            <div style="font-size: 30px; font-weight: 800; color: @if($unpaidPenalty > 0) #dc2626 @else #16a34a @endif; line-height: 1.1;">K {{ number_format($unpaidPenalty, 2) }}</div>
+                        </div>
+                    </div>
+                    <div style="text-align: right; min-width: 180px;">
+                        <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: #64748b; margin-bottom: 4px;">Total Lockout Events</div>
+                        <div style="font-size: 24px; font-weight: 700; color: #1f2937;">{{ $totalLockouts }}</div>
+                    </div>
+                </div>
+
+                @if(count($lockouts) > 0)
+                <div>
+                    @foreach($lockouts as $lockout)
+                        @php $lockoutPenalty = (float) ($lockout['penalty_amount'] ?? 0); @endphp
+                        <div style="margin-bottom: 12px; padding: 16px; background: @if($lockout['is_locked']) #fef2f2 @else #f8fafc @endif; border: 1px solid @if($lockout['is_locked']) #fecaca @else #e2e8f0 @endif; border-radius: 10px;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+                                <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 250px;">
+                                    <div style="width: 44px; height: 44px; border-radius: 10px; background: @if($lockout['is_locked']) #fee2e2 @else #dcfce7 @endif; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                        <i class="fa @if($lockout['is_locked']) fa-lock @else fa-unlock @endif" style="font-size: 18px; color: @if($lockout['is_locked']) #dc2626 @else #16a34a @endif;"></i>
+                                    </div>
+                                    <div>
+                                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                            <span style="font-size: 14px; font-weight: 600; color: #1e293b;">Lockout #{{ $loop->iteration }}</span>
+                                            @if($lockout['is_locked'])
+                                                <span style="background: #fef2f2; color: #dc2626; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; border: 1px solid #fecaca;">UNPAID</span>
+                                            @else
+                                                <span style="background: #f0fdf4; color: #16a34a; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; border: 1px solid #bbf7d0;">PAID</span>
+                                            @endif
+                                        </div>
+                                        <div style="margin-top: 4px; font-size: 12px; color: #64748b;">
+                                            Locked: @if(!empty($lockout['locked_at'])) {{ \Carbon\Carbon::parse($lockout['locked_at'])->format('d M Y, H:i') }} @else â€” @endif
+                                            @if(!empty($lockout['unlocked_at']))
+                                                | Unlocked: {{ \Carbon\Carbon::parse($lockout['unlocked_at'])->format('d M Y, H:i') }}
+                                            @else
+                                                | <span style="color: #dc2626; font-weight: 500;">Still Locked</span>
+                                            @endif
+                                            @if(!empty($lockout['unlocked_by_name']))
+                                                | by {{ $lockout['unlocked_by_name'] }}
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="text-align: right; min-width: 150px;">
+                                    <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: #64748b; margin-bottom: 2px;">Lockouts</div>
+                                    <div style="font-size: 16px; font-weight: 700; color: #374151;">{{ $lockout['lockout_count'] ?? 0 }}</div>
+                                    <div style="margin-top: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: #64748b;">Penalty</div>
+                                    <div style="font-size: 18px; font-weight: 800; color: @if($lockout['is_locked']) #dc2626 @else #16a34a @endif;">K {{ number_format($lockoutPenalty, 2) }}</div>
+                                </div>
+                            </div>
+
+                            @if(!empty($lockout['trails']) && count($lockout['trails']) > 0)
+                            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed @if($lockout['is_locked']) #fecaca @else #e2e8f0 @endif;">
+                                <div style="font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 8px;">Trail Details</div>
+                                <div style="overflow-x: auto;">
+                                    <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                                        <thead>
+                                            <tr style="background: #f8fafc;">
+                                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">#</th>
+                                                <th style="padding: 8px 12px; text-align: center; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Locked Count</th>
+                                                <th style="padding: 8px 12px; text-align: right; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Penalty Charged</th>
+                                                <th style="padding: 8px 12px; text-align: center; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Status</th>
+                                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Date Locked</th>
+                                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Date Unblocked</th>
+                                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Unblocked By</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($lockout['trails'] as $trail)
+                                            <tr style="border-bottom: 1px solid #f1f5f9;">
+                                                <td style="padding: 8px 12px; color: #64748b;">{{ $loop->iteration }}</td>
+                                                <td style="padding: 8px 12px; color: #374151; text-align: center; font-weight: 500;">{{ $trail['lockedout_count'] ?? 0 }}</td>
+                                                <td style="padding: 8px 12px; color: #dc2626; text-align: right; font-weight: 600;">K {{ number_format((float) ($trail['penalty_charged'] ?? 0), 2) }}</td>
+                                                <td style="padding: 8px 12px; text-align: center;">
+                                                    @if(($trail['status'] ?? 'unpaid') === 'unpaid')
+                                                        <span style="background: #fef2f2; color: #dc2626; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600;">UNPAID</span>
+                                                    @else
+                                                        <span style="background: #f0fdf4; color: #16a34a; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600;">PAID</span>
+                                                    @endif
+                                                </td>
+                                                <td style="padding: 8px 12px; color: #374151; font-size: 12px;">
+                                                    @if(!empty($trail['created_at'])) {{ \Carbon\Carbon::parse($trail['created_at'])->format('d M Y, H:i') }} @else â€” @endif
+                                                </td>
+                                                <td style="padding: 8px 12px; color: #374151; font-size: 12px;">
+                                                    @if(!empty($trail['unlocked_at'])) {{ \Carbon\Carbon::parse($trail['unlocked_at'])->format('d M Y, H:i') }} @else <span style="color: #94a3b8;">â€”</span> @endif
+                                                </td>
+                                                <td style="padding: 8px 12px; color: #374151; font-size: 12px;">
+                                                    @if(!empty($trail['unlocked_by_name'])) {{ $trail['unlocked_by_name'] }} @else <span style="color: #94a3b8;">â€”</span> @endif
+                                                </td>
+                                            </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+                @else
+                <div style="text-align: center; padding: 40px 20px; color: #64748b;">
+                    <i class="fa fa-lock" style="font-size: 40px; color: #16a34a; margin-bottom: 12px; display: block;"></i>
+                    <div style="font-size: 15px; font-weight: 500; color: #16a34a;">No Lockout History</div>
+                    <div style="font-size: 13px; margin-top: 4px;">This branch has never been locked for late approvals</div>
+                </div>
+                @endif
+
+                <div style="text-align: right; margin-top: 20px; padding-top: 16px; border-top: 1px solid #e2e8f0;">
+                    <small style="color: #94a3b8;">Updated: {{ now()->format('d M Y, H:i:s') }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
 
     </div>
 </div>

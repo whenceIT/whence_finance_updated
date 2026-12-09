@@ -406,6 +406,13 @@ public function bmdashboard(Request $request)
 
     $today = Carbon::today();
 
+    // Get late approval status for this branch
+    $lockService = app(\App\Services\LockService::class);
+    $lateApprovalStatus = $lockService->getLateApprovalStatusForOffice($office_id);
+    
+    // Get lockout trail/history for this branch
+    $lockoutTrail = $lockService->getLockoutTrailForOffice($office_id);
+
     $cycleStart = $today->copy()->day(25);
 
     if ($today->day < 25) {
@@ -520,7 +527,9 @@ public function bmdashboard(Request $request)
         'office',
         'targetEarlyWarnings',
         'branchTargetSummary',
-        'branchTargetConsultants'
+        'branchTargetConsultants',
+        'lateApprovalStatus',
+        'lockoutTrail'
     ));
 }
 

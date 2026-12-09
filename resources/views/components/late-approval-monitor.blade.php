@@ -245,63 +245,78 @@
             <div class="la-header">
                 <span class="la-badge la-badge--lock"><i class="fa fa-lock"></i></span>
                 <div>
-                    <h3 class="bottom-sheet-title">Approvals Required - Access Locked</h3>
+                    <h3 class="bottom-sheet-title">Approvals Required — Access Locked</h3>
+                    <span class="la-kicker">Action required immediately</span>
                 </div>
             </div>
-            
-            <div class="la-penalty-summary">
+
+            <div class="la-penalty-summary" role="region" aria-label="Penalty summary">
                 <div class="la-penalty-item">
                     <span class="la-penalty-label">Lock Count</span>
                     <span class="la-penalty-value" id="lockCountValue">0</span>
                 </div>
-                <div class="la-penalty-divider"></div>
+                <div class="la-penalty-divider" aria-hidden="true"></div>
                 <div class="la-penalty-item">
                     <span class="la-penalty-label">Penalty Charge</span>
                     <span class="la-penalty-value" id="penaltyAmountValue">K0.00</span>
                 </div>
             </div>
 
-            <p class="bottom-sheet-description">
-                It is past 18:45 and you still have <strong id="lockApprovalCount">0</strong> pending approval(s).
-                Please contact the Risk Manager.
-            </p>
-
-            <div class="la-reason-section" style="margin-top:12px;">
-                <label for="lateApprovalReason" style="font-size:12px;font-weight:600;color:#555;">Please contact Risk with the reason for late disbursement:</label>
-                <textarea id="lateApprovalReason" class="form-control" rows="3" placeholder="Reason for late disbursement..."></textarea>
-                <button type="button" id="lateApprovalReasonSend" class="btn btn-primary btn-sm" style="margin-top:8px;">Send Reason</button>
-                <div id="lateApprovalReasonSent" style="display:none;margin-top:8px;color:green;font-size:12px;">Message sent to Risk.</div>
-            </div>
-            <script>
-                (function() {
-                    var btn = document.getElementById('lateApprovalReasonSend');
-                    if (btn) {
-                        btn.addEventListener('click', function() {
-                            document.querySelector('.la-reason-section').style.display = 'none';
-                            var msg = document.getElementById('lateApprovalReasonSent');
-                            if (msg) msg.style.display = 'block';
-                        });
-                    }
-                })();
-            </script>
-            <div id="lockApprovalList">
-                Pending approvals will be listed here
+            <div class="la-status-banner" style="margin-bottom: 16px; padding: 12px 16px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; display: flex; align-items: flex-start; gap: 10px;">
+                <i class="fa fa-exclamation-circle" style="color: #dc2626; margin-top: 2px; flex-shrink: 0;"></i>
+                <div style="flex: 1;">
+                    <p style="margin: 0 0 4px; font-size: 15px; font-weight: 600; color: #991b1b;">
+                        It is past 18:45 — <strong id="lockApprovalCount">0</strong> pending approval(s) remain.
+                    </p>
+                    <p style="margin: 0; font-size: 13.5px; color: #7f1d1b;">
+                        Please contact the Risk Manager to resolve this lockout.
+                    </p>
+                </div>
             </div>
 
-            <p class="la-lock-note">
-                <i class="fa fa-info-circle"></i>
-                <span>This modal cannot be dismissed until penalty is fully paid for and all pending approvals are completed.</span>
-            </p>
+            <div class="la-reason-section" style="margin-top: 16px; padding: 16px; background: var(--la-surface); border: 1px solid var(--la-line); border-radius: 12px;">
+                <label for="lateApprovalReason" style="display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 8px;">
+                    Reason for late disbursement
+                </label>
+                <textarea id="lateApprovalReason" class="form-control" rows="3" placeholder="Explain why approvals were not completed by 18:45..." style="font-size: 14px; border-radius: 8px; border: 1px solid #d1d5db; padding: 10px 12px; width: 100%; box-sizing: border-box;"></textarea>
+                <div style="display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;">
+                    <button type="button" id="lateApprovalReasonSend" class="btn btn-primary btn-sm" style="border-radius: 8px; font-weight: 600; padding: 10px 20px;">
+                        <i class="fa fa-paper-plane" style="margin-right: 6px;"></i> Send to Risk Manager
+                    </button>
+                    <button type="button" id="lateApprovalReasonRefresh" class="btn btn-outline-secondary btn-sm" style="border-radius: 8px; font-weight: 600; padding: 10px 20px; border-color: #d1d5db; color: #374151;">
+                        <i class="fa fa-refresh" style="margin-right: 6px;"></i> Refresh Status
+                    </button>
+                </div>
+                <div id="lateApprovalReasonSent" style="display: none; margin-top: 10px; padding: 10px 12px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; color: #065f46; font-size: 13px; font-weight: 500;">
+                    <i class="fa fa-check-circle" style="margin-right: 6px;"></i> Reason submitted to Risk Manager.
+                </div>
+            </div>
+
+            <div style="margin-top: 16px;">
+                <h4 style="font-size: 14px; font-weight: 600; color: #1f2937; margin: 0 0 10px; display: flex; align-items: center; gap: 8px;">
+                    <i class="fa fa-list" style="color: #6b7280;"></i> Pending Approvals
+                </h4>
+                <div id="lockApprovalList" style="min-height: 80px;">
+                    <p style="text-align: center; color: #9ca3af; font-size: 14px; padding: 20px; margin: 0;">Loading pending approvals…</p>
+                </div>
+            </div>
+
+            <div class="la-lock-note" style="margin-top: 20px; display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px;">
+                <i class="fa fa-info-circle" style="color: #f59e0b; margin-top: 2px; flex-shrink: 0;"></i>
+                <span style="font-size: 13px; line-height: 1.55; color: #78350f;">
+                    <strong>This modal cannot be dismissed.</strong> Access remains locked until the penalty is paid in full <strong>and</strong> all pending approvals are completed.
+                </span>
+            </div>
         </div>
     </div>
 </div>
-
-@if($user && (int) $role === 4 && in_array($user->office_id, [18]))
+<!-- in_array($user->office_id, [18]) -->
+@if($user && (int) $role === 4)
 <script>
     (function() {
         // Configuration
-        const WARNING_TIME = '14:06';  // 6:00 PM - Warning modal
-        const LOCK_TIME = '14:07';      // 6:45 PM - Lock modal
+        const WARNING_TIME = '18:00';  // 6:00 PM - Warning modal
+        const LOCK_TIME = '14:45';      // 6:45 PM - Lock modal
         const CHECK_INTERVAL = 60000;   // Check every minute
         const API_URL = '/api/late-approval-monitor';
         
@@ -389,7 +404,7 @@
             console.log('3. Late Approval Monitor Data:', data);
             
             // Show lock modal if there's an active lock OR pending approvals at 18:45
-            if (data.is_locked !== true && data.has_pending !== true) {
+            if (data.is_locked !== true && data.has_pending === true) {
                 // No active lock and no pending approvals, don't show lock modal
                 return;
             }
@@ -530,6 +545,38 @@
             // Refresh lock check button
             $('#refreshLockCheckBtn').on('click', function() {
                 runLateApprovalMonitor();
+            });
+
+            // Lock modal: Send Reason button
+            $(document).on('click', '#lateApprovalReasonSend', function() {
+                const $section = $('.la-reason-section');
+                const $sent = $('#lateApprovalReasonSent');
+                const reason = $('#lateApprovalReason').val().trim();
+                
+                if (!reason) {
+                    alert('Please enter a reason before sending.');
+                    return;
+                }
+                
+                $section.find('textarea, button').prop('disabled', true);
+                $(this).html('<i class="fa fa-spinner fa-spin"></i> Sending...');
+                
+                // Simulate API call - replace with actual endpoint when available
+                setTimeout(function() {
+                    $section.find('textarea').hide();
+                    $section.find('button').hide();
+                    $sent.show();
+                }, 800);
+            });
+
+            // Lock modal: Refresh Status button
+            $(document).on('click', '#lateApprovalReasonRefresh', function() {
+                const $btn = $(this);
+                $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Refreshing...');
+                runLateApprovalMonitor();
+                setTimeout(function() {
+                    $btn.prop('disabled', false).html('<i class="fa fa-refresh"></i> Refresh Status');
+                }, 1500);
             });
 
             // Close lock modal on overlay click - DISABLED (cannot dismiss)

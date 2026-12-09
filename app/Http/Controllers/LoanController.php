@@ -302,28 +302,25 @@ public function search(Request $request)
             return redirect()->back();
         }
 
-         $userId = Sentinel::getUser()->id;
+        $userId = Sentinel::getUser()->id;
         $office_id = Sentinel::getUser()->office_id;
-          $roleNew = UserRole::where('user_id', $userId)->first();
-           $offices = Office::get();
-              $province_id = Sentinel::getUser()->province_id;
-            $province_transactions = [];
+        $roleNew = UserRole::where('user_id', $userId)->first();
+        $offices = Office::get();
+        $province_id = Sentinel::getUser()->province_id;
+        $province_transactions = [];
 
+        if($roleNew->role_id == '4' || $roleNew->role_id == '12' || $roleNew->role_id == "6"){
 
+            $branchStaffCount = User::where('office_id', $office_id)->where('status','Active')->count();
+            $existing_payroll_count = Payroll::where('office_id', $office_id)
+                ->whereYear('payroll_date', now()->year)
+                ->whereMonth('payroll_date', now()->month)
+                ->count();
 
-          
-      if($roleNew->role_id == '4' || $roleNew->role_id == '12' || $roleNew->role_id == "6"){
-
-        $branchStaffCount = User::where('office_id', $office_id)->where('status','Active')->count();
-       $existing_payroll_count = Payroll::where('office_id', $office_id)
-    ->whereYear('payroll_date', now()->year)
-    ->whereMonth('payroll_date', now()->month)
-    ->count();
-
-//     if ($branchStaffCount !== $existing_payroll_count) {
-//     return redirect('/payroll/create_wage_bill');
-// }
-      }
+                //     if ($branchStaffCount !== $existing_payroll_count) {
+                //     return redirect('/payroll/create_wage_bill');
+                // }
+        }
 
 
         if ($roleNew->role_id == "6") {
@@ -340,11 +337,11 @@ public function search(Request $request)
 
         } else {
 
-           if (Sentinel::hasAccess('settings')) {
-            $data = LoanTransactionsPending::get();
-        } else {
-            $data = LoanTransactionsPending::where('office_id', $office_id)->get();
-        }
+            if (Sentinel::hasAccess('settings')) {
+                $data = LoanTransactionsPending::get();
+            } else {
+                $data = LoanTransactionsPending::where('office_id', $office_id)->get();
+            }
 
         }
 
