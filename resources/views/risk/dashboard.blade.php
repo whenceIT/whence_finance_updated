@@ -838,18 +838,15 @@
             html += '  <thead>';
             html += '    <tr>';
             html += '      <th style="width:5%">#</th>';
-            html += '      <th style="width:25%">Branch</th>';
+            html += '      <th style="width:30%">Branch</th>';
             html += '      <th style="width:12%;text-align:center;">Lockouts</th>';
-            html += '      <th style="width:18%;text-align:right;">Penalty</th>';
-            html += '      <th style="width:20%">Locked At</th>';
-            html += '      <th style="width:20%">Action</th>';
+            html += '      <th style="width:23%;text-align:right;">Penalty</th>';
+            html += '      <th style="width:30%">Action</th>';
             html += '    </tr>';
             html += '  </thead>';
             html += '  <tbody>';
 
             branches.forEach(function(branch, idx) {
-                const lockedAt = branch.locked_at ? new Date(branch.locked_at.replace(' ', 'T')) : null;
-                const lockedAtStr = lockedAt ? lockedAt.toLocaleString('en-GB', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
                 const trails = branch.trails || [];
 
                 html += '    <tr class="branch-row" data-idx="' + idx + '" style="cursor:pointer;">';
@@ -864,7 +861,6 @@
                 html += '        <span class="badge" style="background:#fdebd0;color:#e67e22;font-size:11px;padding:4px 8px;border-radius:4px;">' + branch.lockout_count + '</span>';
                 html += '      </td>';
                 html += '      <td style="text-align:right;font-weight:600;color:#c0392b;">K ' + Number(branch.penalty_amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</td>';
-                html += '      <td class="ld-date">' + lockedAtStr + '</td>';
                 html += '      <td>';
                 html += '        <button type="button" class="btn btn-sm btn-success unlock-btn" data-id="' + branch.id + '" data-office="' + (branch.office_name || '').replace(/"/g, '&quot;') + '" style="border-radius:6px;font-weight:600;">';
                 html += '          <i class="fa fa-unlock"></i> Unlock';
@@ -872,20 +868,25 @@
                 html += '      </td>';
                 html += '    </tr>';
                 html += '    <tr class="trail-row" data-idx="' + idx + '" style="display:none;background:#fafafa;">';
-                html += '      <td colspan="6" style="padding:8px 16px;">';
+                html += '      <td colspan="5" style="padding:8px 16px;">';
                 html += '        <div style="font-size:12px;font-weight:600;color:#555;margin-bottom:4px;">Lockout Trail</div>';
                 if (trails.length === 0) {
                     html += '        <div style="color:#999;font-size:12px;">No trail entries.</div>';
                 } else {
-                    html += '        <table style="width:100%;font-size:12px;"><thead><tr><th>#</th><th>Lockedout Count</th><th>Penalty</th><th>Status</th><th>Date Locked</th><th>Reason</th></tr></thead><tbody>';
+                    html += '        <table style="width:100%;font-size:12px;"><thead><tr><th>#</th><th>Lockedout Count</th><th>Penalty</th><th>Status</th><th>Date Locked</th><th>Date Unblocked</th><th>Unblocked By</th></tr></thead><tbody>';
                     trails.forEach(function(t, ti) {
+                        const createdAt = t.created_at ? new Date(t.created_at.replace(' ', 'T')) : null;
+                        const createdAtStr = createdAt ? createdAt.toLocaleString('en-GB', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+                        const unlockedAt = t.unlocked_at ? new Date(t.unlocked_at.replace(' ', 'T')) : null;
+                        const unlockedAtStr = unlockedAt ? unlockedAt.toLocaleString('en-GB', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
                         html += '          <tr>';
                         html += '            <td>' + (ti + 1) + '</td>';
                         html += '            <td>' + (t.lockedout_count || 0) + '</td>';
                         html += '            <td>K ' + Number(t.penalty_charged || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</td>';
                         html += '            <td>' + (t.status || 'unpaid') + '</td>';
-                        html += '            <td>' + (t.created_at || '—') + '</td>';
-                        html += '            <td>' + (t.reason || '—') + '</td>';
+                        html += '            <td>' + createdAtStr + '</td>';
+                        html += '            <td>' + unlockedAtStr + '</td>';
+                        html += '            <td>' + (t.unlocked_by_name || '—') + '</td>';
                         html += '          </tr>';
                     });
                     html += '        </tbody></table>';

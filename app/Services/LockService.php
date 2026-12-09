@@ -52,9 +52,12 @@ class LockService
             ];
         }
 
+        $today = now()->format('Y-m-d');
         $pendingPages = [];
 
-        $transactionApprovals = LoanTransactionUnapproved::where('office_id', $officeId)->count();
+        $transactionApprovals = LoanTransactionUnapproved::where('office_id', $officeId)
+            ->whereDate('created_at', $today)
+            ->count();
         if ($transactionApprovals > 0) {
             $pendingPages[] = [
                 'name' => 'Repayment Transaction Approvals',
@@ -63,7 +66,10 @@ class LockService
             ];
         }
 
-        $topUpApprovals = LoanTopUp::where('status', 'pending')->where('office_id', $officeId)->count();
+        $topUpApprovals = LoanTopUp::where('status', 'pending')
+            ->where('office_id', $officeId)
+            ->whereDate('created_at', $today)
+            ->count();
         if ($topUpApprovals > 0) {
             $pendingPages[] = [
                 'name' => 'Top Up Approvals',
@@ -72,18 +78,19 @@ class LockService
             ];
         }
 
-        $pendingClientApps = ClientAppLoanApplications::where('status', 'pending')->where('branch', $officeId)->count();
-        if ($pendingClientApps > 0) {
-            $pendingPages[] = [
-                'name' => 'Client App Loan Applications',
-                'url' => '/loan/pending_client_app_applications',
-                'count' => $pendingClientApps
-            ];
-        }
+        // $pendingClientApps = ClientAppLoanApplications::where('status', 'pending')->where('branch', $officeId)->count();
+        // if ($pendingClientApps > 0) {
+        //     $pendingPages[] = [
+        //         'name' => 'Client App Loan Applications',
+        //         'url' => '/loan/pending_client_app_applications',
+        //         'count' => $pendingClientApps
+        //     ];
+        // }
 
         $managersPending = \App\Models\Loan::where('status','pending')
             ->where('office_id', $officeId)
             ->where('loan_product_id', 2)
+            ->whereDate('created_at', $today)
             ->count();
         if ($managersPending > 0) {
             $pendingPages[] = [
@@ -93,16 +100,18 @@ class LockService
             ];
         }
 
-        $pendingClientAppReloans = ClientAppReloansPending::where('office_id', $officeId)->count();
-        if ($pendingClientAppReloans > 0) {
-            $pendingPages[] = [
-                'name' => 'Pending Client App Reloans',
-                'url' => '/loan/pending_client_app_reloans',
-                'count' => $pendingClientAppReloans
-            ];
-        }
+        // $pendingClientAppReloans = ClientAppReloansPending::where('office_id', $officeId)->count();
+        // if ($pendingClientAppReloans > 0) {
+        //     $pendingPages[] = [
+        //         'name' => 'Pending Client App Reloans',
+        //         'url' => '/loan/pending_client_app_reloans',
+        //         'count' => $pendingClientAppReloans
+        //     ];
+        // }
 
-        $reloanApprovals = LoanTransactionsPending::where('office_id', $officeId)->count();
+        $reloanApprovals = LoanTransactionsPending::where('office_id', $officeId)
+            ->whereDate('created_at', $today)
+            ->count();
         if ($reloanApprovals > 0) {
             $pendingPages[] = [
                 'name' => 'Reloan Approvals',
@@ -111,7 +120,10 @@ class LockService
             ];
         }
 
-        $waiverApprovals = WaiverTransactionUnapproved::where('status', 'pending')->where('office_id', $officeId)->count();
+        $waiverApprovals = WaiverTransactionUnapproved::where('status', 'pending')
+            ->where('office_id', $officeId)
+            ->whereDate('created_at', $today)
+            ->count();
         if ($waiverApprovals > 0) {
             $pendingPages[] = [
                 'name' => 'Waiver Approvals',
@@ -138,10 +150,9 @@ class LockService
         //     ];
         // }
 
-        // Check for active lockout in database
-        $month = now()->format('Y-m');
+        // Check for active lockout in database (locked today)
+        $today = now()->format('Y-m-d');
         $activeLockout = BranchLockout::where('office_id', $officeId)
-            ->where('month', $month)
             ->whereNotNull('locked_at')
             ->first();
 
@@ -268,6 +279,7 @@ class LockService
     public function recordLockout($officeId)
     {
         $month = now()->format('Y-m');
+        $today = now()->format('Y-m-d');
         
         $lockout = BranchLockout::where('office_id', $officeId)
             ->where('month', $month)
@@ -282,9 +294,19 @@ class LockService
             ]);
         }
 
+        // If currently locked, don't re-lock
+        if ($lockout->locked_at && !$lockout->unlocked_at) {
+            return $lockout->fresh();
+        }
+
+        // Check if already unlocked today - if so, don't re-lock
+        if ($lockout->unlocked_at && $lockout->unlocked_at->format('Y-m-d') === $today) {
+            return $lockout->fresh();
+        }
+
         // Only increment lockout_count if never locked before (locked_at is null)
-        // This prevents double-counting on page refresh during same lock session
-        if ($lockout->locked_at === null) {
+        // or if previously unlocked on a different day
+        if ($lockout->locked_at === null || ($lockout->unlocked_at && $lockout->unlocked_at->format('Y-m-d') !== $today)) {
             $newCount = $lockout->lockout_count + 1;
             $penalty = $lockout->getPenaltyForCount($newCount);
             
@@ -295,13 +317,14 @@ class LockService
                 'unlocked_at' => null,
                 'unlocked_by' => null,
             ]);
+
+            BranchLockoutTrail::create([
+                'branch_lockout_id' => $lockout->id,
+                'lockedout_count' => $newCount,
+                'penalty_charged' => $penalty,
+                'status' => 'unpaid',
+            ]);
         }
-        BranchLockoutTrail::create([
-            'branch_lockout_id' => $lockout->id,
-            'lockedout_count' => $newCount,
-            'penalty_charged' => $penalty,
-            'status' => 'unpaid',
-        ]);
         return $lockout->fresh();
     }
 
@@ -328,8 +351,6 @@ class LockService
         
         $lockouts = BranchLockout::with(['office', 'unlockedBy', 'trails'])
             ->where('month', $month)
-            ->whereNotNull('locked_at')
-            ->whereNull('unlocked_at')
             ->orderBy('locked_at', 'desc')
             ->get();
 
@@ -345,13 +366,15 @@ class LockService
                 'locked_at' => $lockout->locked_at ? $lockout->locked_at->format('Y-m-d H:i:s') : null,
                 'unlocked_at' => $lockout->unlocked_at ? $lockout->unlocked_at->format('Y-m-d H:i:s') : null,
                 'unlocked_by_name' => $lockout->unlockedBy ? $lockout->unlockedBy->name : null,
-                'trails' => $lockout->trails->map(function ($t) {
+                'trails' => $lockout->trails->map(function ($t) use ($lockout) {
                     return [
                         'id' => $t->id,
                         'lockedout_count' => $t->lockedout_count,
                         'penalty_charged' => (float) $t->penalty_charged,
                         'status' => $t->status,
                         'created_at' => $t->created_at ? $t->created_at->format('Y-m-d H:i:s') : null,
+                        'unlocked_at' => $lockout->unlocked_at ? $lockout->unlocked_at->format('Y-m-d H:i:s') : null,
+                        'unlocked_by_name' => $lockout->unlockedBy ? $lockout->unlockedBy->name : null,
                     ];
                 })->values(),
             ];
