@@ -312,7 +312,7 @@
 </div>
 <!-- in_array($user->office_id, [18]) -->
 @if($user && (int) $role === 4)
-<!-- <script>
+<script>
     (function() {
         // Configuration
         const WARNING_TIME = '18:00';  // 6:00 PM - Warning modal
@@ -604,5 +604,5 @@
         });
 
     })();
-</script> -->
+</script>
 @endif
