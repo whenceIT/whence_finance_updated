@@ -300,8 +300,8 @@
 <script>
     (function() {
         // Configuration
-        const WARNING_TIME = '18:00';  // 6:00 PM - Warning modal
-        const LOCK_TIME = '18:45';      // 6:45 PM - Lock modal
+        const WARNING_TIME = '14:06';  // 6:00 PM - Warning modal
+        const LOCK_TIME = '14:07';      // 6:45 PM - Lock modal
         const CHECK_INTERVAL = 60000;   // Check every minute
         const API_URL = '/api/late-approval-monitor';
         
