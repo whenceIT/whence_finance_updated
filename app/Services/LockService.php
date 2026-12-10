@@ -454,9 +454,12 @@ public function recordLockout($officeId)
                 'office_code' => $office ? $office->code : '',
                 'lockout_count' => $lockout->lockout_count,
                 'penalty_amount' => (float) $lockout->penalty_amount,
+                'amount_paid' => (float) $lockout->amount_paid,
+                'outstanding_balance' => (float) $lockout->outstanding_balance,
                 'locked_at' => $lockout->locked_at ? $lockout->locked_at->format('Y-m-d H:i:s') : null,
                 'unlocked_at' => $lockout->unlocked_at ? $lockout->unlocked_at->format('Y-m-d H:i:s') : null,
                 'unlocked_by_name' => $lockout->unlockedBy ? $lockout->unlockedBy->name : null,
+                'is_locked' => $lockout->isLocked(),
                 'trails' => $lockout->trails->map(function ($t) use ($lockout) {
                     return [
                         'id' => $t->id,
@@ -472,6 +475,8 @@ public function recordLockout($officeId)
         });
 
         $totalPenalty = $data->sum('penalty_amount');
+        $totalAmountPaid = $data->sum('amount_paid');
+        $totalOutstanding = $data->sum('outstanding_balance');
         $totalLockouts = $data->sum('lockout_count');
 
         return [
@@ -482,6 +487,8 @@ public function recordLockout($officeId)
                     'total_branches_locked' => $data->count(),
                     'total_lockouts' => $totalLockouts,
                     'total_penalty' => $totalPenalty,
+                    'total_amount_paid' => $totalAmountPaid,
+                    'total_outstanding' => $totalOutstanding,
                 ],
                 'month' => $month,
             ],
@@ -506,6 +513,8 @@ public function recordLockout($officeId)
                 'office_code' => $office ? $office->code : '',
                 'lockout_count' => $lockout->lockout_count,
                 'penalty_amount' => (float) $lockout->penalty_amount,
+                'amount_paid' => (float) $lockout->amount_paid,
+                'outstanding_balance' => (float) $lockout->outstanding_balance,
                 'locked_at' => $lockout->locked_at ? $lockout->locked_at->format('Y-m-d H:i:s') : null,
                 'unlocked_at' => $lockout->unlocked_at ? $lockout->unlocked_at->format('Y-m-d H:i:s') : null,
                 'unlocked_by_name' => $lockout->unlockedBy ? $lockout->unlockedBy->name : null,
@@ -524,66 +533,51 @@ public function recordLockout($officeId)
 
     public function getLockoutTrailForOffice($officeId)
     {
-        $lockouts = BranchLockout::with(['office', 'unlockedBy', 'trails'])
-            ->where('office_id', $officeId)
-            ->orderBy('locked_at', 'desc')
+        $trails = BranchLockoutTrail::with(['branchLockout.office', 'branchLockout.unlockedBy'])
+            ->whereHas('branchLockout', function ($q) use ($officeId) {
+                $q->where('office_id', $officeId);
+            })
+            ->orderBy('created_at', 'desc')
             ->get();
 
-        $data = $lockouts->map(function ($lockout) {
-            $office = $lockout->office;
-            $trails = $lockout->trails->sortBy('created_at')->values();
-            
-            $totalPenalty = $trails->sum('penalty_charged');
-            $totalLockouts = $trails->sum('lockedout_count');
-            
-            return [
-                'id' => $lockout->id,
-                'office_id' => $lockout->office_id,
-                'office_name' => $office ? $office->name : 'Unknown',
-                'office_code' => $office ? $office->code : '',
-                'lockout_count' => $lockout->lockout_count,
-                'penalty_amount' => (float) $lockout->penalty_amount,
-                'locked_at' => $lockout->locked_at ? $lockout->locked_at->format('Y-m-d H:i:s') : null,
-                'unlocked_at' => $lockout->unlocked_at ? $lockout->unlocked_at->format('Y-m-d H:i:s') : null,
-                'unlocked_by_name' => $lockout->unlockedBy ? $lockout->unlockedBy->name : null,
-                'is_locked' => $lockout->isLocked(),
-                'total_penalty_accumulated' => (float) $totalPenalty,
-                'total_lockouts_accumulated' => $totalLockouts,
-                'trails' => $trails->map(function ($t) use ($lockout) {
-                    return [
-                        'id' => $t->id,
-                        'lockedout_count' => $t->lockedout_count,
-                        'penalty_charged' => (float) $t->penalty_charged,
-                        'status' => $t->status,
-                        'created_at' => $t->created_at ? $t->created_at->format('Y-m-d H:i:s') : null,
-                        'unlocked_at' => $lockout->unlocked_at ? $lockout->unlocked_at->format('Y-m-d H:i:s') : null,
-                        'unlocked_by_name' => $lockout->unlockedBy ? $lockout->unlockedBy->name : null,
-                    ];
-                })->values(),
-            ];
-        });
+        $unpaidTrails = $trails->where('status', 'unpaid');
+        $totalUnpaidPenaltyRaw = (float) $unpaidTrails->sum('penalty_charged');
 
-        $grandTotalPenalty = $data->sum('total_penalty_accumulated');
-        $grandTotalLockouts = $data->sum(function ($l) {
-            return count($l['trails']);
-        });
-        // Unpaid = sum of penalty_charged across trails of currently-locked periods
-        $unpaidPenalty = $data->where('is_locked', true)
-            ->flatMap(function ($l) {
-                return collect($l['trails']);
-            })
-            ->sum('penalty_charged');
+        // Subtract amount_paid for locked lockouts that have unpaid trails
+        $amountPaidTotal = (float) $unpaidTrails
+            ->where(fn ($t) => $t->branchLockout->isLocked())
+            ->pluck('branchLockout')
+            ->unique('id')
+            ->sum('amount_paid');
+
+        $totalUnpaidPenalty = max(0, $totalUnpaidPenaltyRaw - $amountPaidTotal);
 
         return [
             'success' => true,
             'data' => [
                 'office_id' => $officeId,
-                'lockouts' => $data,
+                'trails' => $trails->map(function ($t) {
+                    $lockout = $t->branchLockout;
+                    $office = $lockout->office;
+                    return [
+                        'id' => $t->id,
+                        'lockout_id' => $lockout->id,
+                        'office_id' => $lockout->office_id,
+                        'office_name' => $office ? $office->name : 'Unknown',
+                        'office_code' => $office ? $office->code : '',
+                        'lockedout_count' => $t->lockedout_count,
+                        'penalty_charged' => (float) $t->penalty_charged,
+                        'status' => $t->status,
+                        'created_at' => $t->created_at ? $t->created_at->format('Y-m-d H:i:s') : null,
+                        'locked_at' => $lockout->locked_at ? $lockout->locked_at->format('Y-m-d H:i:s') : null,
+                        'unlocked_at' => $lockout->unlocked_at ? $lockout->unlocked_at->format('Y-m-d H:i:s') : null,
+                        'unlocked_by_name' => $lockout->unlockedBy ? $lockout->unlockedBy->name : null,
+                        'is_locked' => $lockout->isLocked(),
+                    ];
+                })->values(),
                 'summary' => [
-                    'total_periods_locked' => $data->count(),
-                    'total_lockouts' => $grandTotalLockouts,
-                    'total_penalty_accumulated' => $grandTotalPenalty,
-                    'unpaid_penalty' => $unpaidPenalty,
+                    'total_unpaid_penalty' => (float) $totalUnpaidPenalty,
+                    'total_lockouts' => $trails->count(),
                 ],
             ],
         ];

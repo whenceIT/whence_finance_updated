@@ -935,6 +935,7 @@ Route::group(['prefix' => 'risk'], function () {
     // ── Late Approvals API ──────────────────────────────────────────────────
     Route::get('late-approvals', [RiskDashboardController::class, 'getLateApprovals'])->name('risk.late-approvals');
     Route::post('late-approvals/{id}/unlock', [RiskDashboardController::class, 'unlockLateApproval'])->name('risk.late-approvals.unlock');
+    Route::post('late-approvals/{id}/payment', [RiskDashboardController::class, 'recordLateApprovalPayment'])->name('risk.late-approvals.payment');
     Route::get('late-approvals/history', [RiskDashboardController::class, 'getLateApprovalsHistory'])->name('risk.late-approvals.history');
 
     Route::get('overview', [RiskController::class, 'overview'])->name('risk.overview');

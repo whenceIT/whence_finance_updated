@@ -916,6 +916,9 @@
                 }
 
                 $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Unlocking...');
+                setTimeout(function() {
+                    $btn.prop('disabled', true).html('<i class="fa fa-check"></i> Unlocked');
+                }, 5000);
 
                 $.ajax({
                     url: '{{ route("risk.late-approvals.unlock", ["id" => "__ID__"]) }}'.replace('__ID__', id),
@@ -925,16 +928,20 @@
                     },
                     success: function(res) {
                         if (res.success) {
-                            // Reset button immediately
-                            $btn.prop('disabled', false).html('<i class="fa fa-unlock"></i> Unlock');
-                            
-                            // Refresh entire modal content from server
-                            loadLateApprovals();
-                            
-                            // Reset frontend flags so branch manager can be warned/locked again if needed
-                            if (typeof window.resetLateApprovalFlags === 'function') {
-                                window.resetLateApprovalFlags();
-                            }
+                            $btn.closest('tr').fadeOut(300, function() {
+                                $(this).remove();
+                                // Update summary
+                                const remaining = $('#lateApprovalsContent tbody tr').length;
+                                if (remaining === 0) {
+                                    $('#lateApprovalsContent').html('<div class="ld-empty">No branches currently locked for late approvals.</div>');
+                                }
+                                // Reset frontend flags so branch manager can be warned/locked again if needed
+                                if (typeof window.resetLateApprovalFlags === 'function') {
+                                    window.resetLateApprovalFlags();
+                                }
+                                // Refresh card counts
+                                loadLateApprovals();
+                            });
                         } else {
                             alert('Failed to unlock: ' + (res.message || 'Unknown error'));
                             $btn.prop('disabled', false).html('<i class="fa fa-unlock"></i> Unlock');

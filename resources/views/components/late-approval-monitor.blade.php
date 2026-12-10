@@ -317,6 +317,7 @@
         // Configuration
         const WARNING_TIME = '18:00';  // 6:00 PM - Warning modal
         const LOCK_TIME = '18:45';      // 6:45 PM - Lock modal
+        const STOP_TIME = '23:58';      // 11:58 PM - Stop running monitor
         const CHECK_INTERVAL = 60000;   // Check every minute
         const API_URL = '/api/late-approval-monitor';
         
@@ -339,10 +340,10 @@
             return current >= target;
         }
 
-        // Helper: Check if we're in the monitoring window (18:30 - 19:00)
+        // Helper: Check if we're in the monitoring window (18:00 - 23:58)
         function isInMonitoringWindow() {
             const current = getCurrentTime();
-            return isTimePastOrEqual(current, WARNING_TIME) && current < '19:00';
+            return isTimePastOrEqual(current, WARNING_TIME) && current < STOP_TIME;
         }
 
         // Helper: Check if it's a new day (reset daily flags) - DISABLED: only reset on unlock
@@ -470,8 +471,8 @@
 
         // Main monitoring function
         async function runLateApprovalMonitor() {
-            // Only run during monitoring window (18:00 - 19:00) for warning/lock triggers
-            // But also check for existing lock outside window
+        // Run during monitoring window (18:00 - 23:58) for warning/lock triggers
+        // But also check for existing lock outside window
             const inWindow = isInMonitoringWindow();
 
             const data = await checkLateApprovals();

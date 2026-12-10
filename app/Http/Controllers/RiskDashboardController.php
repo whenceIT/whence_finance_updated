@@ -314,4 +314,47 @@ class RiskDashboardController extends Controller
         $lockService = app(LockService::class);
         return response()->json($lockService->getLateApprovalsHistory($month));
     }
+
+    /**
+     * Record a payment toward a branch lockout's penalty (amount_paid).
+     */
+    public function recordLateApprovalPayment(Request $request, $id)
+    {
+        $request->validate([
+            'amount' => 'required|numeric|min:0',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        $user = Sentinel::getUser();
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'User not authenticated'], 401);
+        }
+
+        $lockout = BranchLockout::find($id);
+        if (!$lockout) {
+            return response()->json(['success' => false, 'message' => 'Lockout not found'], 404);
+        }
+
+        $lockout->increment('amount_paid', $request->amount);
+
+        // Optionally create a trail entry recording the payment
+        $lockout->trails()->create([
+            'lockedout_count' => 0,
+            'penalty_charged' => 0,
+            'status' => 'paid',
+            'reason' => 'Payment recorded: ' . $request->amount . ($request->notes ? ' — ' . $request->notes : ''),
+        ]);
+
+        $lockout->refresh();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $lockout->id,
+                'amount_paid' => (float) $lockout->amount_paid,
+                'outstanding_balance' => (float) $lockout->outstanding_balance,
+            ],
+            'message' => 'Payment recorded successfully',
+        ]);
+    }
 }

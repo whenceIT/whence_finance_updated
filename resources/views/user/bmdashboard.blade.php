@@ -819,8 +819,8 @@ These are the balances of all branch loans as of  {{ date("jS M, Y", strtotime($
     @php
         $trailData = $lockoutTrail['data'] ?? [];
         $summary = $trailData['summary'] ?? [];
-        $lockouts = $trailData['lockouts'] ?? [];
-        $unpaidPenalty = (float) ($summary['unpaid_penalty'] ?? 0);
+        $trails = $trailData['trails'] ?? [];
+        $unpaidPenalty = (float) ($summary['total_unpaid_penalty'] ?? 0);
         $totalLockouts = (int) ($summary['total_lockouts'] ?? 0);
     @endphp
     <div class="box box-solid" style="margin-top: 20px; border-radius: 10px; overflow: hidden; border: 1px solid @if($unpaidPenalty > 0) #fecaca @else #e8edf3 @endif; background: #fff;">
@@ -861,93 +861,46 @@ These are the balances of all branch loans as of  {{ date("jS M, Y", strtotime($
                     </div>
                 </div>
 
-                @if(count($lockouts) > 0)
-                <div>
-                    @foreach($lockouts as $lockout)
-                        @php $lockoutPenalty = (float) ($lockout['penalty_amount'] ?? 0); @endphp
-                        <div style="margin-bottom: 12px; padding: 16px; background: @if($lockout['is_locked']) #fef2f2 @else #f8fafc @endif; border: 1px solid @if($lockout['is_locked']) #fecaca @else #e2e8f0 @endif; border-radius: 10px;">
-                            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
-                                <div style="display: flex; align-items: center; gap: 12px; flex: 1; min-width: 250px;">
-                                    <div style="width: 44px; height: 44px; border-radius: 10px; background: @if($lockout['is_locked']) #fee2e2 @else #dcfce7 @endif; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                                        <i class="fa @if($lockout['is_locked']) fa-lock @else fa-unlock @endif" style="font-size: 18px; color: @if($lockout['is_locked']) #dc2626 @else #16a34a @endif;"></i>
-                                    </div>
-                                    <div>
-                                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                            <span style="font-size: 14px; font-weight: 600; color: #1e293b;">Lockout #{{ $loop->iteration }}</span>
-                                            @if($lockout['is_locked'])
-                                                <span style="background: #fef2f2; color: #dc2626; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; border: 1px solid #fecaca;">UNPAID</span>
-                                            @else
-                                                <span style="background: #f0fdf4; color: #16a34a; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; border: 1px solid #bbf7d0;">PAID</span>
-                                            @endif
-                                        </div>
-                                        <div style="margin-top: 4px; font-size: 12px; color: #64748b;">
-                                            Locked: @if(!empty($lockout['locked_at'])) {{ \Carbon\Carbon::parse($lockout['locked_at'])->format('d M Y, H:i') }} @else â€” @endif
-                                            @if(!empty($lockout['unlocked_at']))
-                                                | Unlocked: {{ \Carbon\Carbon::parse($lockout['unlocked_at'])->format('d M Y, H:i') }}
-                                            @else
-                                                | <span style="color: #dc2626; font-weight: 500;">Still Locked</span>
-                                            @endif
-                                            @if(!empty($lockout['unlocked_by_name']))
-                                                | by {{ $lockout['unlocked_by_name'] }}
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-                                <div style="text-align: right; min-width: 150px;">
-                                    <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: #64748b; margin-bottom: 2px;">Lockouts</div>
-                                    <div style="font-size: 16px; font-weight: 700; color: #374151;">{{ $lockout['lockout_count'] ?? 0 }}</div>
-                                    <div style="margin-top: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: #64748b;">Penalty</div>
-                                    <div style="font-size: 18px; font-weight: 800; color: @if($lockout['is_locked']) #dc2626 @else #16a34a @endif;">K {{ number_format($lockoutPenalty, 2) }}</div>
-                                </div>
-                            </div>
-
-                            @if(!empty($lockout['trails']) && count($lockout['trails']) > 0)
-                            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed @if($lockout['is_locked']) #fecaca @else #e2e8f0 @endif;">
-                                <div style="font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 8px;">Trail Details</div>
-                                <div style="overflow-x: auto;">
-                                    <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
-                                        <thead>
-                                            <tr style="background: #f8fafc;">
-                                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">#</th>
-                                                <th style="padding: 8px 12px; text-align: center; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Locked Count</th>
-                                                <th style="padding: 8px 12px; text-align: right; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Penalty Charged</th>
-                                                <th style="padding: 8px 12px; text-align: center; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Status</th>
-                                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Date Locked</th>
-                                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Date Unblocked</th>
-                                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Unblocked By</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($lockout['trails'] as $trail)
-                                            <tr style="border-bottom: 1px solid #f1f5f9;">
-                                                <td style="padding: 8px 12px; color: #64748b;">{{ $loop->iteration }}</td>
-                                                <td style="padding: 8px 12px; color: #374151; text-align: center; font-weight: 500;">{{ $trail['lockedout_count'] ?? 0 }}</td>
-                                                <td style="padding: 8px 12px; color: #dc2626; text-align: right; font-weight: 600;">K {{ number_format((float) ($trail['penalty_charged'] ?? 0), 2) }}</td>
-                                                <td style="padding: 8px 12px; text-align: center;">
-                                                    @if(($trail['status'] ?? 'unpaid') === 'unpaid')
-                                                        <span style="background: #fef2f2; color: #dc2626; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600;">UNPAID</span>
-                                                    @else
-                                                        <span style="background: #f0fdf4; color: #16a34a; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600;">PAID</span>
-                                                    @endif
-                                                </td>
-                                                <td style="padding: 8px 12px; color: #374151; font-size: 12px;">
-                                                    @if(!empty($trail['created_at'])) {{ \Carbon\Carbon::parse($trail['created_at'])->format('d M Y, H:i') }} @else â€” @endif
-                                                </td>
-                                                <td style="padding: 8px 12px; color: #374151; font-size: 12px;">
-                                                    @if(!empty($trail['unlocked_at'])) {{ \Carbon\Carbon::parse($trail['unlocked_at'])->format('d M Y, H:i') }} @else <span style="color: #94a3b8;">â€”</span> @endif
-                                                </td>
-                                                <td style="padding: 8px 12px; color: #374151; font-size: 12px;">
-                                                    @if(!empty($trail['unlocked_by_name'])) {{ $trail['unlocked_by_name'] }} @else <span style="color: #94a3b8;">â€”</span> @endif
-                                                </td>
-                                            </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                            @endif
-                        </div>
-                    @endforeach
+                @if(count($trails) > 0)
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                        <thead>
+                            <tr style="background: #f8fafc;">
+                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Office</th>
+                                <th style="padding: 8px 12px; text-align: center; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Locked Count</th>
+                                <th style="padding: 8px 12px; text-align: right; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Penalty Charged</th>
+                                <th style="padding: 8px 12px; text-align: center; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Status</th>
+                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Date Locked</th>
+                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Date Unblocked</th>
+                                <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569; font-size: 10px; text-transform: uppercase;">Unblocked By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($trails as $trail)
+                            <tr style="background: @if($trail['is_locked']) #fef2f2 @else #f8fafc @endif; border-bottom: 1px solid #f1f5f9;">
+                                <td style="padding: 8px 12px; color: #374151; font-size: 12px;">{{ $trail['office_name'] }}</td>
+                                <td style="padding: 8px 12px; color: #374151; text-align: center; font-weight: 500;">{{ $trail['lockedout_count'] ?? 0 }}</td>
+                                <td style="padding: 8px 12px; color: #dc2626; text-align: right; font-weight: 600;">K {{ number_format((float) ($trail['penalty_charged'] ?? 0), 2) }}</td>
+                                <td style="padding: 8px 12px; text-align: center;">
+                                    @if(($trail['status'] ?? 'unpaid') === 'unpaid')
+                                        <span style="background: #fef2f2; color: #dc2626; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600;">UNPAID</span>
+                                    @else
+                                        <span style="background: #f0fdf4; color: #16a34a; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600;">PAID</span>
+                                    @endif
+                                </td>
+                                <td style="padding: 8px 12px; color: #374151; font-size: 12px;">
+                                    @if(!empty($trail['locked_at'])) {{ \Carbon\Carbon::parse($trail['locked_at'])->format('d M Y, H:i') }} @else â€” @endif
+                                </td>
+                                <td style="padding: 8px 12px; color: #374151; font-size: 12px;">
+                                    @if(!empty($trail['unlocked_at'])) {{ \Carbon\Carbon::parse($trail['unlocked_at'])->format('d M Y, H:i') }} @else <span style="color: #94a3b8;">â€”</span> @endif
+                                </td>
+                                <td style="padding: 8px 12px; color: #374151; font-size: 12px;">
+                                    @if(!empty($trail['unlocked_by_name'])) {{ $trail['unlocked_by_name'] }} @else <span style="color: #94a3b8;">â€”</span> @endif
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
                 @else
                 <div style="text-align: center; padding: 40px 20px; color: #64748b;">

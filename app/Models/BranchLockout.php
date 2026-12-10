@@ -16,6 +16,7 @@ class BranchLockout extends Model
         'month',
         'lockout_count',
         'penalty_amount',
+        'amount_paid',
         'locked_at',
         'unlocked_at',
         'unlocked_by',
@@ -25,6 +26,7 @@ class BranchLockout extends Model
         'locked_at' => 'datetime',
         'unlocked_at' => 'datetime',
         'penalty_amount' => 'decimal:2',
+        'amount_paid' => 'decimal:2',
         'lockout_count' => 'integer',
     ];
 
@@ -55,5 +57,10 @@ class BranchLockout extends Model
             3 => 1500,
         ];
         return $penalties[$count] ?? 1500;
+    }
+
+    public function getOutstandingBalanceAttribute(): float
+    {
+        return (float) ($this->penalty_amount ?? 0) - (float) ($this->amount_paid ?? 0);
     }
 }

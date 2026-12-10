@@ -19,7 +19,6 @@ return new class extends Migration
             $table->unsignedBigInteger('unlocked_by')->nullable();
             $table->timestamps();
 
-            $table->unique(['office_id', 'month'], 'unique_office_month');
             $table->index(['office_id', 'locked_at']);
         });
     }
