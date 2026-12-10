@@ -861,11 +861,14 @@
                 html += '        <span class="badge" style="background:#fdebd0;color:#e67e22;font-size:11px;padding:4px 8px;border-radius:4px;">' + branch.lockout_count + '</span>';
                 html += '      </td>';
                 html += '      <td style="text-align:right;font-weight:600;color:#c0392b;">K ' + Number(branch.penalty_amount || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</td>';
-                html += '      <td>';
-                html += '        <button type="button" class="btn btn-sm btn-success unlock-btn" data-id="' + branch.id + '" data-office="' + (branch.office_name || '').replace(/"/g, '&quot;') + '" style="border-radius:6px;font-weight:600;">';
-                html += '          <i class="fa fa-unlock"></i> Unlock';
-                html += '        </button>';
-                html += '      </td>';
+                const isUnlocked = branch.unlocked_at || branch.is_locked === false;
+                let actionBtn = '';
+                if (isUnlocked) {
+                    actionBtn = '<button type="button" class="btn btn-sm btn-default" disabled style="border-radius:6px;font-weight:600;"><i class="fa fa-check"></i> Unlocked</button>';
+                } else {
+                    actionBtn = '<button type="button" class="btn btn-sm btn-success unlock-btn" data-id="' + branch.id + '" data-office="' + (branch.office_name || '').replace(/"/g, '&quot;') + '" style="border-radius:6px;font-weight:600;"><i class="fa fa-unlock"></i> Unlock</button>';
+                }
+                html += '      <td>' + actionBtn + '</td>';
                 html += '    </tr>';
                 html += '    <tr class="trail-row" data-idx="' + idx + '" style="display:none;background:#fafafa;">';
                 html += '      <td colspan="5" style="padding:8px 16px;">';
