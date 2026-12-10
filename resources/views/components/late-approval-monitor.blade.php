@@ -405,7 +405,7 @@
             console.log('3. Late Approval Monitor Data:', data);
             
             // Show lock modal if there's an active lock OR pending approvals at 18:45
-            if (data.is_locked !== true && data.has_pending === true) {
+            if (data.is_locked !== true) {
                 // No active lock and no pending approvals, don't show lock modal
                 return;
             }
