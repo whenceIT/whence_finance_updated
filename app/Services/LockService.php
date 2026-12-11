@@ -89,7 +89,7 @@ class LockService
 
         $managersPending = \App\Models\Loan::where('status','pending')
             ->where('office_id', $officeId)
-            ->where('loan_product_id', 2)
+            ->where('loan_product_id', 3)
             ->whereDate('created_at', $today)
             ->count();
         if ($managersPending > 0) {
@@ -198,7 +198,7 @@ class LockService
 
         $managersPending = \App\Models\Loan::where('status', 'pending')
             ->where('office_id', $officeId)
-            ->where('loan_product_id', 2)
+            ->where('loan_product_id', 3)
             ->whereDate('created_at', $today)
             ->count();
         if ($managersPending > 0) {

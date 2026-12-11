@@ -357,4 +357,84 @@ class RiskDashboardController extends Controller
             'message' => 'Payment recorded successfully',
         ]);
     }
+
+    /**
+     * Get all branches with pending approvals today
+     */
+    public function getTodayPendingApprovals(Request $request)
+    {
+        $lockService = app(LockService::class);
+
+        $offices = Office::orderBy('name')->get();
+
+        $branchesWithPending = [];
+
+        foreach ($offices as $office) {
+            $status = $lockService->getLateApprovalStatusForOffice($office->id);
+
+            if ($status['has_pending']) {
+                $branchesWithPending[] = [
+                    'office_id'    => $office->id,
+                    'office_name'  => $office->name,
+                    'office_code'  => $office->code ?? '',
+                    'has_pending'  => $status['has_pending'],
+                    'pending_pages'=> $status['pending_pages'],
+                    'total_count'  => $status['total_count'],
+                    'is_locked'    => $status['is_locked'],
+                    'lockout_id'   => $status['lockout_id'] ?? null,
+                    'lockout_count'=> $status['lockout_count'] ?? 0,
+                    'penalty_amount'=> $status['penalty_amount'] ?? 0,
+                ];
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'branches' => $branchesWithPending,
+                'summary'  => [
+                    'total_branches_pending' => count($branchesWithPending),
+                    'total_pending_items'    => array_sum(array_column($branchesWithPending, 'total_count')),
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Manually trigger a lockout for a branch
+     */
+    public function manualLockBranch(Request $request, $officeId)
+    {
+        $user = Sentinel::getUser();
+        
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'User not authenticated'
+            ], 401);
+        }
+
+        $office = Office::find($officeId);
+        if (!$office) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Office not found'
+            ], 404);
+        }
+
+        $lockService = app(LockService::class);
+        $lockout = $lockService->recordLockout($officeId);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $lockout->id,
+                'office_id' => $lockout->office_id,
+                'lockout_count' => $lockout->lockout_count,
+                'penalty_amount' => (float) $lockout->penalty_amount,
+                'locked_at' => $lockout->locked_at ? $lockout->locked_at->format('Y-m-d H:i:s') : null,
+            ],
+            'message' => 'Branch locked successfully'
+        ]);
+    }
 }

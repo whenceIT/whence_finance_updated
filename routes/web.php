@@ -937,6 +937,8 @@ Route::group(['prefix' => 'risk'], function () {
     Route::post('late-approvals/{id}/unlock', [RiskDashboardController::class, 'unlockLateApproval'])->name('risk.late-approvals.unlock');
     Route::post('late-approvals/{id}/payment', [RiskDashboardController::class, 'recordLateApprovalPayment'])->name('risk.late-approvals.payment');
     Route::get('late-approvals/history', [RiskDashboardController::class, 'getLateApprovalsHistory'])->name('risk.late-approvals.history');
+    Route::get('today-pending-approvals', [RiskDashboardController::class, 'getTodayPendingApprovals'])->name('risk.today-pending-approvals');
+    Route::post('late-approvals/manual-lock/{officeId}', [RiskDashboardController::class, 'manualLockBranch'])->name('risk.late-approvals.manual-lock');
 
     Route::get('overview', [RiskController::class, 'overview'])->name('risk.overview');
     Route::get('audit-trail', [RiskController::class, 'auditTrail']);

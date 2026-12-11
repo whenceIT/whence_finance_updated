@@ -257,7 +257,7 @@
                 </div>
                 <div class="la-penalty-divider" aria-hidden="true"></div>
                 <div class="la-penalty-item">
-                    <span class="la-penalty-label">Penalty Charge</span>
+                    <span class="la-penalty-label">Outstanding Penalty</span>
                     <span class="la-penalty-value" id="penaltyAmountValue">K0.00</span>
                 </div>
             </div>
@@ -266,22 +266,22 @@
                 <i class="fa fa-exclamation-circle" style="color: #dc2626; margin-top: 2px; flex-shrink: 0;"></i>
                 <div style="flex: 1;">
                     <p style="margin: 0 0 4px; font-size: 15px; font-weight: 600; color: #991b1b;">
-                        It is past 18:45 — <strong id="lockApprovalCount">0</strong> pending approval(s) remain.
+                        The daily approval cut-off of 18:45 has elapsed. <strong id="lockApprovalCount">0</strong> pending approvals are currently outstanding.
                     </p>
                     <p style="margin: 0; font-size: 13.5px; color: #7f1d1b;">
-                        Please contact the Risk Manager to resolve this lockout.
+                        Please submit an explanation to the Risk Manager for review and resolution of this access restriction.
                     </p>
                 </div>
             </div>
 
             <div class="la-reason-section" style="margin-top: 16px; padding: 16px; background: var(--la-surface); border: 1px solid var(--la-line); border-radius: 12px;">
                 <label for="lateApprovalReason" style="display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 8px;">
-                    Reason for late disbursement
+                    Reason for Delayed Approval
                 </label>
                 <textarea id="lateApprovalReason" class="form-control" rows="3" placeholder="Explain why approvals were not completed by 18:45..." style="font-size: 14px; border-radius: 8px; border: 1px solid #d1d5db; padding: 10px 12px; width: 100%; box-sizing: border-box;"></textarea>
                 <div style="display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap;">
                     <button type="button" id="lateApprovalReasonSend" class="btn btn-primary btn-sm" style="border-radius: 8px; font-weight: 600; padding: 10px 20px;">
-                        <i class="fa fa-paper-plane" style="margin-right: 6px;"></i> Send to Risk Manager
+                        <i class="fa fa-paper-plane" style="margin-right: 6px;"></i> Submit Explanation
                     </button>
                     <button type="button" id="lateApprovalReasonRefresh" class="btn btn-outline-secondary btn-sm" style="border-radius: 8px; font-weight: 600; padding: 10px 20px; border-color: #d1d5db; color: #374151;">
                         <i class="fa fa-refresh" style="margin-right: 6px;"></i> Refresh Status
@@ -294,7 +294,7 @@
 
             <div style="margin-top: 16px;">
                 <h4 style="font-size: 14px; font-weight: 600; color: #1f2937; margin: 0 0 10px; display: flex; align-items: center; gap: 8px;">
-                    <i class="fa fa-list" style="color: #6b7280;"></i> Pending Approvals
+                    <i class="fa fa-list" style="color: #6b7280;"></i> Outstanding Pending Approvals
                 </h4>
                 <div id="lockApprovalList" style="min-height: 80px;">
                     <p style="text-align: center; color: #9ca3af; font-size: 14px; padding: 20px; margin: 0;">Loading pending approvals…</p>
@@ -426,20 +426,20 @@
             $('#lateApprovalLockSheet').addClass('active');
             
             // Record lockout in database (only once per day per branch)
-            try {
-                const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-                await fetch('/api/late-approval-record-lockout', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken,
-                        'Accept': 'application/json'
-                    },
-                    credentials: 'same-origin'
-                });
-            } catch (error) {
-                console.error('Failed to record lockout:', error);
-            }
+            // try {
+            //     const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            //     await fetch('/api/late-approval-record-lockout', {
+            //         method: 'POST',
+            //         headers: {
+            //             'Content-Type': 'application/json',
+            //             'X-CSRF-TOKEN': csrfToken,
+            //             'Accept': 'application/json'
+            //         },
+            //         credentials: 'same-origin'
+            //     });
+            // } catch (error) {
+            //     console.error('Failed to record lockout:', error);
+            // }
         }
 
         // Check late approvals via API

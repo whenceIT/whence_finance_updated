@@ -221,7 +221,7 @@ function totalAmount($transactions) {
 
             <div class="col-md-3 col-sm-12" style="margin-bottom:8px;">
                 <div style="display:flex;align-items:center;">
-                    <span style="font-size:28px;margin-right:10px;">ðŸ†</span>
+                    <span style="font-size:28px;margin-right:10px;">🏆</span>
                     <div>
                         <div style="font-size:16px;font-weight:800;">
                             BRANCH TARGETS
@@ -244,21 +244,21 @@ function totalAmount($transactions) {
                 <div style="font-size:22px;font-weight:800;">
                     {{ $branchTargetSummary['regular'] }}
                 </div>
-                <small style="color:#dbeafe;">ðŸŽ¯ REGULAR</small>
+                <small style="color:#dbeafe;">🎯 REGULAR</small>
             </div>
 
             <div class="col-md-2 col-xs-4 text-center">
                 <div style="font-size:22px;font-weight:800;color:#fde68a;">
                     {{ $branchTargetSummary['double'] }}
                 </div>
-                <small style="color:#fde68a;">ðŸ¥ˆ DOUBLE</small>
+                <small style="color:#fde68a;">🥈 DOUBLE</small>
             </div>
 
             <div class="col-md-2 col-xs-4 text-center">
                 <div style="font-size:22px;font-weight:800;color:#fcd34d;">
                     {{ $branchTargetSummary['triple'] }}
                 </div>
-                <small style="color:#fcd34d;">ðŸ‘‘ TRIPLE</small>
+                <small style="color:#fcd34d;">👑 TRIPLE</small>
             </div>
 
             <div class="col-md-1 col-xs-2 text-center">
