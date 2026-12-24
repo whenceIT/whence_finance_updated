@@ -774,6 +774,9 @@
     {{-- Managers tab section --}}
     <div class="staffing-section" id="managers" role="tabpanel">
         <h5 style="display:inline-flex;align-items:center;justify-content:center;gap:10px;margin-bottom:1.5rem;background:linear-gradient(135deg,#0ea5e9 0%,#0284c7 100%);color:white;padding:10px 24px;border-radius:60px;font-weight:600;font-size:1.25rem;width:100%;">Managers</h5>
+        <button type="button" id="autoAssignPositionsBtn" class="btn btn-sm btn-success mb-3" style="float:right;">
+            Auto Assign Position
+        </button>
         <div class="table-responsive">
             <table class="table table-striped table-hover" id="managersTable">
                 <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Office</th><th>Status</th><th>Job Position</th><th>Actions</th></tr></thead>
@@ -878,15 +881,57 @@
             if (container && managersSection && managersSection.parentNode !== container) {
                 container.appendChild(managersSection);
             }
-            fetch('https://smartbackend.whencefinancesystem.com/api/remuneration/managers')
-                .then(r => r.json())
-                .then(data => {
-                    var rows = (data.data || []).map(function(m, i){
-                        return '<tr><td>'+(i+1)+'</td><td>'+ (m.first_name||'') +' '+ (m.last_name||'') +'</td><td>'+ (m.email||'') +'</td><td>'+ (m.phone||'') +'</td><td>'+ (m.office_name||'') +'</td><td>'+ (m.status||'') +'</td><td>'+ (m.job_position||'N/A') +'</td><td><button class="btn btn-sm btn-primary" onclick="openManagerPositionModal('+m.id+')">Update Position</button></td></tr>';
-                    }).join('');
-                    var tbody = document.querySelector('#managersTable tbody');
-                    if (tbody) tbody.innerHTML = rows || '<tr><td colspan="8" class="text-center">No managers found.</td></tr>';
-                }).catch(function(){ var tbody = document.querySelector('#managersTable tbody'); if(tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center">Failed to load.</td></tr>'; });
+            loadManagersTable();
+
+            // ── Auto Assign Position ────────────────────────────────────────────
+            var autoAssignPositionsBtn = document.getElementById('autoAssignPositionsBtn');
+            if (autoAssignPositionsBtn) {
+                autoAssignPositionsBtn.addEventListener('click', function() {
+                    var btn = this;
+                    var originalText = btn.textContent;
+                    btn.disabled = true;
+                    btn.textContent = 'Assigning...';
+
+                    fetch('{{ route('goa.auto-assign-positions') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')
+                                ? document.querySelector('meta[name="csrf-token"]').content
+                                : '{{ csrf_token() }}',
+                            'Accept': 'application/json',
+                        },
+                    })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        btn.disabled = false;
+                        btn.textContent = originalText;
+                        if (data.success) {
+                            alert(data.message || 'Positions auto-assigned.');
+                            loadManagersTable();
+                        } else {
+                            alert(data.message || 'Auto-assign failed.');
+                        }
+                    })
+                    .catch(function() {
+                        btn.disabled = false;
+                        btn.textContent = originalText;
+                        alert('An error occurred during auto-assign.');
+                    });
+                });
+            }
+
+            function loadManagersTable() {
+                fetch('https://smartbackend.whencefinancesystem.com/api/remuneration/managers')
+                    .then(r => r.json())
+                    .then(data => {
+                        var rows = (data.data || []).map(function(m, i){
+                            return '<tr><td>'+(i+1)+'</td><td>'+ (m.first_name||'') +' '+ (m.last_name||'') +'</td><td>'+ (m.email||'') +'</td><td>'+ (m.phone||'') +'</td><td>'+ (m.office_name||'') +'</td><td>'+ (m.status||'') +'</td><td>'+ (m.job_position||'N/A') +'</td><td><button class="btn btn-sm btn-primary" onclick="openManagerPositionModal('+m.id+')">Update Position</button></td></tr>';
+                        }).join('');
+                        var tbody = document.querySelector('#managersTable tbody');
+                        if (tbody) tbody.innerHTML = rows || '<tr><td colspan="8" class="text-center">No managers found.</td></tr>';
+                    }).catch(function(){ var tbody = document.querySelector('#managersTable tbody'); if(tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center">Failed to load.</td></tr>'; });
+            }
         });
 
         // ── Manager Position Modal ──────────────────────────────────────────

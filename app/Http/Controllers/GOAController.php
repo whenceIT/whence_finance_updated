@@ -216,6 +216,58 @@ class GOAController extends Controller
     }
 
     /**
+     * Auto-assign a job position to managers attached to an office who have no
+     * position set, based on their role.
+     *
+     * role 4 -> position_id 4, unless another user in the same district already
+     * has position_id 4, then 5.
+     * role 6 -> position_id 2.
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function autoAssignPositions()
+    {
+        $managers = User::with(['office', 'role'])->whereNotNull('office_id')->whereNull('position_id')->get();
+
+        $assigned = 0;
+        $skipped = 0;
+
+        foreach ($managers as $manager) {
+            $roleId = $manager->role ? (int) $manager->role->role_id : null;
+            if (!$roleId) {
+                $skipped++;
+                continue;
+            }
+
+            $newPositionId = null;
+
+            if ($roleId === 4) {
+                $position4ExistsInDistrict = User::whereHas('office', function ($q) use ($manager) {
+                    $q->where('district_id', $manager->office->district_id);
+                })->where('position_id', 4)
+                    ->exists();
+                $newPositionId = $position4ExistsInDistrict ? 5 : 4;
+            } elseif ($roleId === 6) {
+                $newPositionId = 2;
+            }
+
+            if ($newPositionId) {
+                $manager->update(['position_id' => $newPositionId]);
+                $assigned++;
+            } else {
+                $skipped++;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'assigned' => $assigned,
+            'skipped' => $skipped,
+            'message' => 'Auto-assigned positions to ' . $assigned . ' manager(s).',
+        ]);
+    }
+
+    /**
      * Approved staffing structure vs actual personnel for every branch.
      *
      * Vacancy    = Approved Capacity - Current Personnel

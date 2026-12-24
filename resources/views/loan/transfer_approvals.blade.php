@@ -28,10 +28,10 @@
 
                     <tr>
                         <td>{{$key->loan_id}}</td>
-                        <td>{{$key->office->name}}</td>
-                        <td>{{$key->oldLoanConsultant->first_name}} {{$key->oldLoanConsultant->last_name}}</td>
-                        <td>{{$key->newLoanConsultant->first_name}} {{$key->newLoanConsultant->last_name}}</td>
-                        <td>{{$key->doneBy->first_name}} {{$key->doneBy->last_name}}</td>
+                        <td>{{ optional($key->office)->name ?: '—' }}</td>
+                        <td>{{ trim(optional($key->oldLoanConsultant)->first_name . ' ' . optional($key->oldLoanConsultant)->last_name) ?: '—' }}</td>
+                        <td>{{ trim(optional($key->newLoanConsultant)->first_name . ' ' . optional($key->newLoanConsultant)->last_name) ?: '—' }}</td>
+                        <td>{{ trim(optional($key->doneBy)->first_name . ' ' . optional($key->doneBy)->last_name) ?: '—' }}</td>
                         <td>{{$key->reason}}</td>
                         <td>{{$key->created_at}}</td>
                         <td>

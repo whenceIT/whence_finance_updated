@@ -669,6 +669,7 @@ Route::group(['prefix' => 'goa_dashboard'], function () {
     Route::post('vacancy/{id}/fill', 'GOAController@fillPosition')->name('goa.position.fill');
     Route::get('position/{id}', 'GOAController@showPosition')->name('goa.position.show');
     Route::post('personnel/{user}/assign-position', 'GOAController@assignPosition')->name('goa.personnel.assign-position');
+    Route::post('auto-assign-positions', 'GOAController@autoAssignPositions')->name('goa.auto-assign-positions');
 
     // ── Asset Manager routes ───────────────────────────────────────────────
     Route::get('asset-manager',                                    'BranchAssetController@dashboard')->name('goa.asset-manager.dashboard');
