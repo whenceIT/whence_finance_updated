@@ -46,7 +46,7 @@ class SmsController extends Controller
     {
         $request->validate([
             'message_type' => 'required|string',
-            'office_id' => 'required_if:message_type,overdue,balances|integer',
+            'office_id' => 'required_if:message_type,overdue,balances,repayment_channels|integer',
         ]);
 
         try {
@@ -58,6 +58,12 @@ class SmsController extends Controller
                 ]);
             } elseif ($request->message_type === 'balances') {
                 $result = SmsGateway::sendBalanceReminderSms($request->office_id);
+                return response()->json([
+                    'success' => true,
+                    'data' => $result,
+                ]);
+            } elseif ($request->message_type === 'repayment_channels') {
+                $result = SmsGateway::sendRepaymentChannelsReminderSms($request->office_id);
                 return response()->json([
                     'success' => true,
                     'data' => $result,

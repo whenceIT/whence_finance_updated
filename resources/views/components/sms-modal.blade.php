@@ -9,6 +9,7 @@
                     <option value="single">Single SMS Notifications</option>
                     <option value="overdue">Overdue Reminder</option>
                     <option value="balances">Balances Reminder</option>
+                    <option value="repayment_channels">Repayment Channels Reminder</option>
                 </select>
             </div>
             <div id="single-sms-fields">
@@ -80,13 +81,18 @@
 
         // Toggle fields based on message type
         $('#sms-type').on('change', function() {
-            if ($(this).val() === 'overdue' || $(this).val() === 'balances') {
+            var messageType = $(this).val();
+            if (messageType === 'overdue' || messageType === 'balances' || messageType === 'repayment_channels') {
                 $('#single-sms-fields').hide();
                 $('#bulk-sms-fields').show();
                 $('#sms-phone').removeAttr('required');
                 $('#sms-message').removeAttr('required');
                 $('#sms-office').attr('required', 'required');
-                $('.sample-text').show();
+                if (messageType === 'repayment_channels') {
+                    $('.sample-text').text('IMPORTANT NOTICE: All clients are reminded to make payments ONLY through official Company-approved channels, such as WithinHere and designated Company payment lines. Do not send money to personal numbers or individuals claiming to represent the Company. Always pay through verified official channels. Protect your money!').show();
+                } else {
+                    $('.sample-text').text('Dear Customer, this is a reminder that your loan of ZMW 0 is overdue. Kindly make your payment to avoid penalties or further legal action. For assistance, contact 0972654596.').show();
+                }
                 // Reset user select when switching type
                 $('#user-select').hide();
                 $('#sms-user').empty().append('<option value="">For All</option>').removeAttr('required');
@@ -106,6 +112,11 @@
         // Fetch users when office is selected
         $('#sms-office').on('change', function() {
             var officeId = $(this).val();
+            if ($('#sms-type').val() === 'repayment_channels') {
+                $('#user-select').hide();
+                $('#sms-user').val('').removeAttr('required');
+                return;
+            }
             if (officeId) {
                 $('#user-select').hide();
                 $('#sms-user').empty().append('<option value="">Loading...</option>').removeAttr('required');

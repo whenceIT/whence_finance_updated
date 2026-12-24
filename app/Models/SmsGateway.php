@@ -162,5 +162,22 @@ class SmsGateway extends Model
         return $results;
     }
 
+    /**
+     * Send the official repayment channel reminder to active clients in an office.
+     *
+     * @param int $office_id
+     * @return array
+     */
+    public static function sendRepaymentChannelsReminderSms($office_id)
+    {
+        $clients = \App\Models\Client::where('office_id', $office_id)
+            ->where('status', 'active')
+            ->get();
+
+        $message = 'IMPORTANT NOTICE: All clients are reminded to make payments ONLY through official Company-approved channels, such as WithinHere and designated Company payment lines. Do not send money to personal numbers or individuals claiming to represent the Company. Always pay through verified official channels. Protect your money!';
+
+        $bulkSms = new BulkSMS();
+        return $bulkSms->sendToClients($clients, $message);
+    }
 
 }
