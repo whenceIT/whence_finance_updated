@@ -4745,7 +4745,7 @@ if($('#alternateNumberDiv').is(':visible')){
 
                             $('#previewPaymentType').text('Mobile Money');
 
-                            if(resolveResponse.success && resolveResponse.data){
+                            if(resolveResponse.status && resolveResponse.data){
 
                                 $('#accountName').text(
                                     resolveResponse.data.accountName
