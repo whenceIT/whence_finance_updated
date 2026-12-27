@@ -4483,7 +4483,6 @@ let verifiedPhone = null;
 
 
 
-$('#useAlternateNumber').length
 
         function loadBanks() {
 
