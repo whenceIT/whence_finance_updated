@@ -120,11 +120,10 @@
                                        target="_blank"><i
                                                 class="icon-file-pdf"></i> {{trans_choice('general.download',1)}} {{trans_choice('general.to',1)}} {{trans_choice('general.pdf',1)}}
                                     </a>
-                                    <a href="{{url('report/loan_report/repayments_report_details/excel?start_date='.$start_date.'&end_date='.$end_date.'&office_id='.$office_id)}}"
-                                       target="_blank"><i
-                                                class="icon-file-excel"></i> {{trans_choice('general.download',1)}} {{trans_choice('general.to',1)}} {{trans_choice('general.excel',1)}}
-                                    </a>
-                                    <a href="{{url('report/loan_report/repayments_report_details/csv?start_date='.$start_date.'&end_date='.$end_date.'&office_id='.$office_id)}}"
+<a href="{{ url('report/loan_report/repayments_report_details/excel') }}?start_date={{ $start_date }}&end_date={{ $end_date }}&office_id={{ $office_id }}">
+    <i class="icon-file-excel"></i>
+    Download All Reports to Excel
+</a>                                    <a href="{{url('report/loan_report/repayments_report_details/csv?start_date='.$start_date.'&end_date='.$end_date.'&office_id='.$office_id)}}"
                                        target="_blank"><i
                                                 class="icon-file-excel"></i> {{trans_choice('general.download',1)}} {{trans_choice('general.to',1)}} {{trans_choice('general.csv',1)}}
                                     </a>

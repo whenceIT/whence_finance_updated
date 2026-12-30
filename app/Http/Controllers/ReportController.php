@@ -36,6 +36,8 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Laracasts\Flash\Flash;
 use App\Models\UserRole;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ReportController extends Controller
 {
@@ -1184,6 +1186,320 @@ $targets_met = TargetsMet::whereBetween('date', [$start_date, $end_date])
             $pending_loans_grouped = $pending_loans->groupBy('office_id');
 
         }
+
+// ======================================================
+// DOWNLOAD ALL REPORTS IN ONE EXCEL WORKBOOK
+// ======================================================
+if ($request->get('download_all_excel') == 1) {
+
+    $spreadsheet = new Spreadsheet();
+
+    // Helper: create worksheet and populate it
+    $addSheet = function ($title, $headers, $rows) use ($spreadsheet) {
+
+        static $sheetCount = 0;
+
+        if ($sheetCount === 0) {
+            $sheet = $spreadsheet->getActiveSheet();
+        } else {
+            $sheet = $spreadsheet->createSheet();
+        }
+
+        $sheetCount++;
+
+        $sheet->setTitle(substr($title, 0, 31));
+
+        $sheet->fromArray([$headers], null, 'A1');
+
+        if (!empty($rows)) {
+            $sheet->fromArray($rows, null, 'A2');
+        }
+
+        $lastColumn = $sheet->getHighestColumn();
+
+        $sheet->getStyle("A1:{$lastColumn}1")->getFont()
+            ->setBold(true);
+
+        $sheet->freezePane('A2');
+        $sheet->setAutoFilter("A1:{$lastColumn}1");
+
+        foreach (range('A', $lastColumn) as $column) {
+            $sheet->getColumnDimension($column)
+                ->setAutoSize(true);
+        }
+
+        return $sheet;
+    };
+
+    // Helper: get client name
+    $clientName = function ($loan) {
+
+        if (!$loan) return '-';
+
+        if ($loan->client_type === 'group') {
+            return optional($loan->group)->name ?? '-';
+        }
+
+        $client = $loan->client;
+
+        if (!$client) return '-';
+
+        if ($client->client_type === 'business') {
+            return $client->full_name ?? '-';
+        }
+
+        return trim(
+            ($client->first_name ?? '') . ' ' .
+            ($client->middle_name ?? '') . ' ' .
+            ($client->last_name ?? '')
+        );
+    };
+
+    // Helper: loan officer
+    $officerName = function ($loan) {
+        $officer = optional($loan)->loan_officer;
+
+        return $officer
+            ? trim($officer->first_name . ' ' . $officer->last_name)
+            : '-';
+    };
+
+    // 1. Full Payments
+    $rows = [];
+
+    foreach ($data as $item) {
+        $rows[] = [
+            optional(optional($item->loan)->client)->external_id ?? '-',
+            $clientName($item->loan),
+            $item->loan->id ?? '-',
+            $officerName($item->loan),
+            $item->credit,
+            $item->date,
+            optional(optional($item->payment_detail)->type)->name ?? '-',
+            optional($item->office)->name ?? '-',
+        ];
+    }
+
+    $addSheet('Full Payments', [
+        'Client ID', 'Client', 'Loan ID', 'Loan Officer',
+        'Amount', 'Date', 'Payment Channel', 'Office'
+    ], $rows);
+
+    // 2. Part Payments
+    $rows = [];
+
+    foreach ($part_data as $item) {
+        $rows[] = [
+            $item->loan->client->external_id ?? '-',
+            $clientName($item->loan),
+            $item->loan->id ?? '-',
+            $officerName($item->loan),
+            $item->credit,
+            $item->date,
+            optional(optional($item->payment_detail)->type)->name ?? '-',
+            optional($item->office)->name ?? '-',
+        ];
+    }
+
+    $addSheet('Part Payments', [
+        'Client ID', 'Client', 'Loan ID', 'Loan Officer',
+        'Amount', 'Date', 'Payment Channel', 'Office'
+    ], $rows);
+
+    // 3. Reloan Payments
+    $rows = [];
+
+    foreach ($reloans_data as $item) {
+        $rows[] = [
+            $item->loan->client->external_id ?? '-',
+            $clientName($item->loan),
+            $item->loan->id ?? '-',
+            $officerName($item->loan),
+            $item->credit,
+            $item->date,
+            optional(optional($item->payment_detail)->type)->name ?? '-',
+            optional($item->office)->name ?? '-',
+        ];
+    }
+
+    $addSheet('Reloan Payments', [
+        'Client ID', 'Client', 'Loan ID', 'Loan Officer',
+        'Amount', 'Date', 'Payment Channel', 'Office'
+    ], $rows);
+
+    // 4. New Loans
+    $rows = [];
+
+    foreach ($new_loans as $loan) {
+        $rows[] = [
+            $loan->disbursement_date,
+            $loan->external_id,
+            $clientName($loan),
+            optional($loan->loan_product)->name ?? '-',
+            $loan->principal,
+            optional($loan->loan_purpose)->name ?? '-',
+            $officerName($loan),
+            optional($loan->office)->name ?? '-',
+        ];
+    }
+
+    $addSheet('New Loans', [
+        'Date', 'NRC', 'Client', 'Product',
+        'Amount', 'Loan Purpose', 'Loan Officer', 'Office'
+    ], $rows);
+
+    // 5. Top Ups
+    $rows = [];
+
+    foreach ($top_up as $item) {
+        $rows[] = [
+            $item->id,
+            $item->date,
+            $item->loan_id,
+            $officerName($item->loan),
+            $clientName($item->loan),
+            optional($item->office)->name ?? '-',
+            $item->balance_bf,
+            $item->amount,
+            $item->balance_new,
+        ];
+    }
+
+    $addSheet('Top Ups', [
+        'ID', 'Date', 'Loan ID', 'Loan Officer', 'Client',
+        'Office', 'Balance B/F', 'Top Up Amount', 'Outstanding'
+    ], $rows);
+
+    // 6. Expenses
+    $rows = [];
+
+    foreach ($expenses as $expense) {
+        $createdBy = \App\User::find($expense->created_by_id);
+
+        $rows[] = [
+            $expense->id,
+            $expense->name,
+            $expense->amount,
+            $expense->date,
+            optional($expense->type)->name ?? '-',
+            optional($expense->office)->name ?? '-',
+            $createdBy
+                ? $createdBy->first_name . ' ' . $createdBy->last_name
+                : '-',
+        ];
+    }
+
+    $addSheet('Expenses', [
+        'ID', 'Expense', 'Amount', 'Date',
+        'Category', 'Office', 'Created By'
+    ], $rows);
+
+    // 7. Advances
+    $rows = [];
+
+    foreach ($advances as $advance) {
+        $rows[] = [
+            $advance->id,
+            trim($advance->first_name . ' ' . $advance->last_name),
+            optional($advance->office)->name ?? '-',
+            $advance->amount,
+            $advance->amount_paid,
+            $advance->remaining_amount,
+            $advance->installments,
+            $advance->installment_amount,
+            $advance->date_approved,
+            $advance->expected_repayment_dates,
+        ];
+    }
+
+    $addSheet('Advances', [
+        'ID', 'Name', 'Branch', 'Amount', 'Credit',
+        'Balance', 'Installments', 'Installment Amount',
+        'Date Approved', 'Next Payment'
+    ], $rows);
+
+    // 8. Pending Disbursements
+    $rows = [];
+
+    foreach ($pending_loans_grouped as $officeLoans) {
+        foreach ($officeLoans as $loan) {
+            $rows[] = [
+                $loan->id,
+                $loan->date,
+                $officerName($loan),
+                $clientName($loan),
+                $loan->principal,
+                $loan->status,
+                optional($loan->office)->name ?? '-',
+            ];
+        }
+    }
+
+    $addSheet('Pending Disbursements', [
+        'Loan ID', 'Date', 'Loan Officer', 'Client',
+        'Amount', 'Status', 'Office'
+    ], $rows);
+
+    // 9. Targets
+    $rows = [];
+
+    foreach ($targets_met as $target) {
+        $rows[] = [
+            $target->user_name,
+            $target->office_name,
+            $target->given_out,
+            max($target->uncollected, 0),
+            $target->target_level,
+            $target->cycle_start,
+            $target->date,
+        ];
+    }
+
+    $addSheet('Targets', [
+        'Loan Officer', 'Office', 'Given Out',
+        'Uncollected', 'Target Level', 'Cycle Start', 'Date'
+    ], $rows);
+
+    // 10. Funds Movements
+    $rows = [];
+
+    foreach ($funds_transfered as $movement) {
+        $rows[] = [
+            $movement->transaction_date,
+            optional($movement->office)->name ?? '-',
+            trim(
+                (optional($movement->user)->first_name ?? '') . ' ' .
+                (optional($movement->user)->last_name ?? '')
+            ),
+            ucwords(str_replace('_', ' ', $movement->movement_type)),
+            optional($movement->account)->name ?? '-',
+            $movement->payee_name ?? $movement->destination_account ?? '-',
+            $movement->amount,
+            $movement->reference_no ?? '-',
+            ucfirst($movement->status),
+        ];
+    }
+
+    $addSheet('Funds Movements', [
+        'Date', 'Branch', 'Added By', 'Movement Type',
+        'From Account', 'Payee / Destination', 'Amount',
+        'Reference No.', 'Status'
+    ], $rows);
+
+    // Download workbook
+    $fileName = 'Daily_Loan_Activities_' .
+        $start_date . '_to_' . $end_date . '.xlsx';
+
+    $writer = new Xlsx($spreadsheet);
+
+    return response()->streamDownload(function () use ($writer) {
+        $writer->save('php://output');
+    }, $fileName, [
+        'Content-Type' =>
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ]);
+}
+
 
         return view('loan_report.repayment_break_down', compact('start_date', 'end_date', 'data', 'part_data', 'reloans_data', 'new_loans', 'office_id', 'top_up', 'expenses', 'advances', 'expenseTypes', 'selected_expense_type', 'pending_loans_grouped','branches','targets_met','funds_transfered','loan_product' ));
     }
