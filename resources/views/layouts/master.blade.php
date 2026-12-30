@@ -2646,23 +2646,5 @@ $isPoa = in_array($user->id, config('role.poa', []));
         }
     </script>
     
-    <script>
-        (function() {
-            fetch('{{ route("CleanUpController") }}', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                }
-            }).then(function(response) {
-                return response.json();
-            }).then(function(data) {
-                console.log('Loan cleanup completed:', data);
-            }).catch(function(error) {
-                console.error('Loan cleanup error:', error);
-            });
-        })();
-    </script>
 </body>
 </html>
