@@ -26,6 +26,32 @@
                 {{-- Tab panels --}}
                 <div style="max-height:65vh;overflow-y:auto;padding:16px;">
                     <div id="la-panel-locked">
+                        <form id="la-manual-lock-form" style="padding:14px;margin-bottom:16px;background:#fffaf3;border:1px solid #f5d6b3;border-radius:8px;">
+                            <div style="font-size:13px;font-weight:700;color:#374151;margin-bottom:10px;">
+                                <i class="fa fa-plus-circle" style="color:#e67e22;margin-right:5px;"></i>Add a branch lockout
+                            </div>
+                            <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">
+                                <div style="flex:1;min-width:180px;">
+                                    <label for="la-manual-lock-office" style="font-size:12px;color:#6b7280;">Office</label>
+                                    <select id="la-manual-lock-office" name="office_id" class="form-control" required>
+                                        <option value="">Select office</option>
+                                        @foreach($offices as $office)
+                                            <option value="{{ $office->id }}">{{ $office->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div style="width:170px;">
+                                    <label for="la-manual-lock-month" style="font-size:12px;color:#6b7280;">Month</label>
+                                    <input id="la-manual-lock-month" name="month" type="month" class="form-control"
+                                           value="{{ now()->format('Y-m') }}" required>
+                                </div>
+                                <button type="submit" class="btn btn-warning" style="color:#fff;background:#e67e22;border-color:#e67e22;">
+                                    <i class="fa fa-lock"></i> Add Lockout
+                                </button>
+                            </div>
+                            <div style="font-size:11px;color:#9ca3af;margin-top:8px;">Penalty is calculated automatically from the branch's lockout count.</div>
+                            <div id="la-manual-lock-message" role="status" style="display:none;margin-top:10px;font-size:12px;"></div>
+                        </form>
                         <div id="lateApprovalsContent">
                             <div class="text-center text-muted py-5">
                                 <i class="fa fa-spinner fa-spin fa-2x mb-3"></i>
@@ -60,10 +86,12 @@
             loadLateApprovals();
         });
 
-        function loadLateApprovals() {
+        function loadLateApprovals(month) {
+            month = month || $('#la-manual-lock-month').val();
             $.ajax({
                 url: '{{ route("risk.late-approvals") }}',
                 type: 'GET',
+                data: { month: month },
                 success: function(res) {
                     if (!res.success) {
                         $('#lateApprovalsContent').html('<div class="ld-empty text-danger">Failed to load late approvals.</div>');
@@ -288,6 +316,53 @@
             loadLateApprovals();
             loadTodayApprovals();
 
+            $('#la-manual-lock-month').on('change', function() {
+                loadLateApprovals($(this).val());
+            });
+
+            $('#la-manual-lock-form').on('submit', function(e) {
+                e.preventDefault();
+
+                const $form = $(this);
+                const $button = $form.find('button[type="submit"]');
+                const officeId = $('#la-manual-lock-office').val();
+                const month = $('#la-manual-lock-month').val();
+                const officeName = $('#la-manual-lock-office option:selected').text();
+                const $message = $('#la-manual-lock-message');
+
+                $message.hide().removeClass('text-danger text-success').text('');
+                $button.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Adding...');
+
+                $.ajax({
+                    url: '{{ route("risk.late-approvals.manual-lock", ["officeId" => "__OID__"]) }}'.replace('__OID__', officeId),
+                    type: 'POST',
+                    data: { month: month },
+                    headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    success: function(res) {
+                        if (!res.success) {
+                            $message.addClass('text-danger').text(res.message || 'Failed to add the branch lockout.').show();
+                            return;
+                        }
+
+                        $message.addClass('text-success').text(officeName + ' added to BranchLockout for ' + month + '.').show();
+                        loadLateApprovals(month);
+                        loadTodayApprovals();
+                    },
+                    error: function(xhr) {
+                        const response = xhr.responseJSON || {};
+                        const errors = response.errors || {};
+                        const message = (errors.month && errors.month[0]) ||
+                            (errors.office_id && errors.office_id[0]) ||
+                            response.message ||
+                            'Failed to add the branch lockout.';
+                        $message.addClass('text-danger').text(message).show();
+                    },
+                    complete: function() {
+                        $button.prop('disabled', false).html('<i class="fa fa-lock"></i> Add Lockout');
+                    }
+                });
+            });
+
             // Tab switching
             $(document).on('click', '.la-tab-btn', function() {
                 const tab = $(this).data('tab');
@@ -435,6 +510,7 @@
                 const $btn     = $(this);
                 const officeId = $btn.data('office-id');
                 const office   = $btn.data('office');
+                const month    = '{{ now()->format("Y-m") }}';
 
                 if (!confirm('Lock "' + office + '" for late approvals? A penalty will be recorded.')) return;
 
@@ -443,6 +519,7 @@
                 $.ajax({
                     url: '{{ route("risk.late-approvals.manual-lock", ["officeId" => "__OID__"]) }}'.replace('__OID__', officeId),
                     type: 'POST',
+                    data: { month: month },
                     headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
                     success: function(res) {
                         if (res.success) {
@@ -457,7 +534,8 @@
                                 .replaceWith('<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#c0392b;background:#fef2f2;border:1px solid #f5c6cb;border-radius:20px;padding:2px 10px;"><i class="fa fa-lock"></i> Locked</span>');
                             // Refresh the locked branches list too
                             lateApprovalsLoaded = false;
-                            loadLateApprovals();
+                            $('#la-manual-lock-month').val(month);
+                            loadLateApprovals(month);
                         } else {
                             alert('Failed to lock: ' + (res.message || 'Unknown error'));
                             $btn.prop('disabled', false).html('<i class="fa fa-lock"></i> Lock');

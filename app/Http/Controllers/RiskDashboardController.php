@@ -80,6 +80,8 @@ class RiskDashboardController extends Controller
             
         $user = Sentinel::getUser();
 
+        $offices = Office::orderBy('name')->get(['id', 'name']);
+
         return view('risk.dashboard', compact(
             'collectedSetupDebtToday',
             'collectedBuildingToday',
@@ -95,7 +97,8 @@ class RiskDashboardController extends Controller
             'adminDeadline',
             'statutoryDeadline',
             'debtSetupDeadline',
-            'user'
+            'user',
+            'offices'
         ));
     }
 
@@ -270,8 +273,12 @@ class RiskDashboardController extends Controller
      */
     public function getLateApprovals(Request $request)
     {
+        $validated = $request->validate([
+            'month' => 'nullable|date_format:Y-m',
+        ]);
+
         $lockService = app(LockService::class);
-        return response()->json($lockService->getLateApprovalsForRiskDashboard());
+        return response()->json($lockService->getLateApprovalsForRiskDashboard($validated['month'] ?? null));
     }
 
     /**
@@ -414,6 +421,10 @@ class RiskDashboardController extends Controller
             ], 401);
         }
 
+        $validated = $request->validate([
+            'month' => 'nullable|date_format:Y-m',
+        ]);
+
         $office = Office::find($officeId);
         if (!$office) {
             return response()->json([
@@ -423,7 +434,7 @@ class RiskDashboardController extends Controller
         }
 
         $lockService = app(LockService::class);
-        $lockout = $lockService->recordLockout($officeId);
+        $lockout = $lockService->recordLockout($officeId, $validated['month'] ?? null);
 
         return response()->json([
             'success' => true,

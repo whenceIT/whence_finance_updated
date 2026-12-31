@@ -357,9 +357,9 @@ class LockService
         return true;
     }
 
-public function recordLockout($officeId)
+    public function recordLockout($officeId, $month = null)
     {
-        $month = now()->format('Y-m');
+        $month = $month ?? now()->format('Y-m');
         $today = now()->format('Y-m-d');
         
         $lockout = BranchLockout::where('office_id', $officeId)
@@ -436,9 +436,9 @@ public function recordLockout($officeId)
         return $lockout->fresh();
     }
 
-    public function getLateApprovalsForRiskDashboard()
+    public function getLateApprovalsForRiskDashboard($month = null)
     {
-        $month = now()->format('Y-m');
+        $month = $month ?? now()->format('Y-m');
         
         $lockouts = BranchLockout::with(['office', 'unlockedBy', 'trails'])
             ->where('month', $month)
